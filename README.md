@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <strong>불씨 BUL:C MCP</strong> — ChatGPT · Gemini · Claude 에서 쓰는 BULC 연결 프로그램<br/>
+  <a href="https://github.com/Meteor-Simulation/bulc-mcp/releases/latest"><strong>Windows 설치 프로그램 내려받기 · Download the Windows installer</strong></a>
+</p>
+
+<p align="center">
   <a href="#한국어">한국어</a> · <a href="#english">English</a>
 </p>
 
@@ -19,12 +24,15 @@
 
 ### 무엇인가
 
-BULC MCP 는 [Model Context Protocol](https://modelcontextprotocol.io) 서버입니다. Claude Desktop, Claude Code, Cursor, VS Code 같은 MCP 클라이언트의 AI 가
+BULC MCP(불씨 BUL:C MCP)는 [Model Context Protocol](https://modelcontextprotocol.io) 서버입니다. ChatGPT 데스크톱 앱, Gemini CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code 같은 MCP 클라이언트의 AI 가
 **이 PC 에서 실행 중인 BULC 데스크톱 앱**(FDS 6.10.1 기반 GPU 화재 시뮬레이터, 2D/3D 건물 편집기)을 자연어로 조작하게 합니다.
 
 - **앱의 모든 기능**: 프로젝트 열기·저장, 도면 인식, 형상·Shape Studio, 격자, 해석 설정·사전 점검·실행·진행 확인, 출력, 화원, 재료, 감지기·제어, 스프링클러/물분무 배관망과 수리계산·펌프 사양·설계 검토, HVAC 덕트망, 피난 배치·실행·결과, 화재 결과 요약·ASET 판정, 결과 뷰어(결과 세트 열기·데이터셋 읽기), 화면 보기(레이어·물체 숨기기·화면 가운데 맞춤·3D 연기 미리보기)·화면 캡처 — BULC 0.103 기준 **앱 도구 298종**(BIM 평면·IFC 가져오기/내보내기, 압력 존·누설·문 상태, FDS 전문가 키, Shape Studio CAD, 온톨로지 조회 포함)을 그대로 노출합니다. 앱을 업데이트하면 새 도구가 이 서버를 다시 설치하지 않아도 따라옵니다.
 - **도면 기반 작업**: 사용자가 PC 의 도면 파일(DWG, DXF, PDF, 이미지, ZIP 묶음, IFC) 경로를 알려 주면, 서버가 파일을 **로컬에서** 분류하고(`bulc_drawing_intake`) 맞는 작업 절차를 돌려줍니다. 건축 평면도는 앱이 벽·문·창·기둥·실명을 인식해 건물을 만들고(`arch_analyze_drawing` → `arch_import_building`), 스프링클러·물분무 배관 도면은 배관망을 만듭니다(`spr_analyze_drawing` → `spr_import_network`).
 - **오류를 줄이는 지식 팩**: 온톨로지(클래스 83개), 규칙 213개(조건 → 확인 → 고치는 법), 흔한 LLM 실수 38개, 단계별 플레이북 6편, 한·영·FDS·도구 용어집, FDS 6.10.1 키 참조를 MCP resources·prompts·도구로 제공합니다. 실행 전 계획 점검(`bulc_plan_check`)과 덱 점검(`bulc_check_deck`)이 들어 있습니다.
+
+- **설치 한 번으로 AI 앱 연결**: Windows 설치 프로그램(전용 Node.js 포함)이나 `bulc-mcp setup` 명령이 이 PC 의 AI 앱 7종(ChatGPT 데스크톱·Codex, Gemini CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code)을 찾아 등록합니다. 설정 파일은 바꾸기 전에 백업합니다.
+- **스프링클러 온톨로지와 내 온톨로지**: 법규 조항 → 설계 규칙 → 공간 유형, 문헌·구성품·현상을 출처 상태와 함께 이은 지식 그래프(내장 팩)를 조회하고, 헤드 배치를 규칙의 매개변수로 검토하며(`bulc_onto_check_layout`), 자사 제품·기준·설계 사례·BULC 해석 근거를 담은 사용자 팩을 만듭니다(`bulc_onto_*` 14종, 앱 없이 동작).
 
 이 저장소에는 BULC 앱이나 해석 엔진의 소스가 없습니다. 서버는 앱이 `127.0.0.1` 에서 여는 브리지에 요청을 전달하는 얇은 클라이언트입니다.
 
@@ -46,9 +54,10 @@ BULC MCP 는 [Model Context Protocol](https://modelcontextprotocol.io) 서버입
 
 ```
 MCP 클라이언트 ──stdio──▶ bulc-mcp (이 저장소)
- (Claude 등)               ├─ 로컬 도구: 연결 상태 · 지식 검색 · 규칙 · 계획 점검 · 도면 분류 · 덱 점검 · 격자 조언
-                           ├─ resources: bulc://knowledge/… (온톨로지·규칙·플레이북·용어집·FDS 키)
-                           ├─ prompts: 작업 절차 8종
+ (AI 앱)                   ├─ 로컬 도구: 연결 상태 · 지식 검색 · 규칙 · 계획 점검 · 도면 분류 · 덱 점검 · 격자 조언
+                           ├─ 온톨로지 팩 도구: 스프링클러 온톨로지 조회 · 헤드 배치 검토 · 사용자 팩 구축
+                           ├─ resources: bulc://knowledge/… · bulc://ontology/… (규칙·플레이북·용어집·FDS 키·온톨로지 팩)
+                           ├─ prompts: 작업 절차 10종
                            └─ 앱 도구 ──HTTP 127.0.0.1──▶ BULC 데스크톱 앱 (2D/3D 편집기 · 도면 인식 · 덱 생성 · GPU/CPU 솔버)
 ```
 
@@ -60,10 +69,47 @@ MCP 클라이언트 ──stdio──▶ bulc-mcp (이 저장소)
 ### 요구 사항
 
 1. **BULC 데스크톱 앱**(라이선스 필요), 실행 중이어야 합니다. 0.90 이상을 권합니다(0.88 은 줄어든 도구 집합으로 동작). 설치 파일: [Meteor-Simulation/bulc-releases](https://github.com/Meteor-Simulation/bulc-releases/releases/latest). 브리지는 기본으로 켜져 있습니다(앱 환경 변수 `BULC_BRIDGE=0` 이면 꺼짐).
-2. **Node.js 20 이상**
-3. MCP 클라이언트(Claude Desktop, Claude Code, Cursor, VS Code 등)
+2. **Node.js 20 이상** — Windows 설치 프로그램을 쓰면 필요 없습니다(전용 Node.js 를 함께 설치합니다).
+3. MCP 클라이언트: ChatGPT 데스크톱 앱(Codex 앱·CLI·IDE 확장 포함), Gemini CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code 등.
+   웹 브라우저의 ChatGPT(chatgpt.com)와 Gemini 웹 앱은 인터넷에 공개된 원격(HTTPS) MCP 서버만 받으므로, 이 PC 에서 BULC 앱과 함께 도는 로컬 서버는 연결할 수 없습니다.
 
 ### 설치
+
+#### 1. Windows 설치 프로그램(권장)
+
+1. [Releases](https://github.com/Meteor-Simulation/bulc-mcp/releases/latest) 에서 `BULC-MCP-Setup-<버전>.exe` 를 받아 실행합니다. 관리자 권한이 필요 없고(사용자 계정에 설치), 전용 Node.js 를 함께 설치하므로 따로 준비할 것이 없습니다.
+2. "AI 앱 연결" 화면에서 연결할 앱을 고릅니다(기본은 전부). 이 PC 에 설치된 앱만 등록하고, 설정 파일은 바꾸기 전에 `<파일>.bulc-mcp-backup` 으로 백업합니다.
+3. 설치가 끝나면 연결 결과 페이지와 사용 안내가 열립니다. 연결한 AI 앱을 **완전히 종료했다가 다시 실행**하고, BULC 앱을 켠 뒤 "BULC 연결 상태를 확인해 줘" 라고 요청합니다.
+
+- 시작 메뉴 › BULC MCP: 사용 안내 · AI 앱 다시 연결 · 연결 점검 · 제거. 제거하면 이 설치본을 가리키는 항목만 AI 앱 설정에서 지우고, 직접 만든 온톨로지 팩은 남깁니다.
+- 조용한 설치: `/VERYSILENT`(찾은 앱 모두 연결), `/CLIENTS=chatgpt,gemini-cli`(고른 앱만), `/NOCLIENTS`(연결하지 않음), `/LANG=korean|english`.
+- 설치 파일 옆 `packs\<팩 폴더>\*.yaml` 에 온톨로지 팩을 두면 설치할 때 함께 가져옵니다(회사 팩을 함께 배포할 때).
+- 설치 파일에는 코드 서명이 없어 Windows 가 "PC 보호" 화면을 보일 수 있습니다. 릴리스의 `.sha256` 값과 PowerShell `Get-FileHash <파일>` 결과가 같은지 확인한 뒤 "추가 정보 › 실행" 을 누르십시오.
+
+#### 2. 명령으로 등록(Node.js 20 이상 — Windows · macOS · Linux)
+
+```bash
+npx -y github:Meteor-Simulation/bulc-mcp setup            # 찾은 AI 앱에 등록(바꿀 내용을 보여 주고 확인을 받음)
+npx -y github:Meteor-Simulation/bulc-mcp setup --dry-run  # 바꿀 내용만 보기
+npx -y github:Meteor-Simulation/bulc-mcp doctor           # 자체 시험 · BULC 앱 · AI 앱별 등록 상태 · 온톨로지 팩
+npx -y github:Meteor-Simulation/bulc-mcp uninstall        # 이 서버를 가리키는 항목만 지움
+```
+
+옵션: `--clients <id,…>|all`, `--only-detected`, `--profile auto|full|compact`, `--name <이름>`(기본 `bulc`), `--npx`, `--command`, `--server`, `--force`, `--yes`, `--json`, `--report <html>`. 종료 코드는 0 성공 · 1 실패 · 2 일부 성공입니다. 설정 파일이 JSON·TOML 로 읽히지 않으면 건드리지 않고 알려 줍니다. macOS·Linux 경로는 자동 시험(단위 시험)만 거쳤습니다.
+
+| AI 앱 | `--clients` id | 등록하는 곳 | 프로필(auto) | 확인하는 곳 |
+|---|---|---|---|---|
+| ChatGPT 데스크톱 앱 · Codex 앱·CLI·IDE 확장 | `chatgpt` | `~/.codex/config.toml` 의 `[mcp_servers.bulc]` | compact | 설정 › MCP 서버, Codex CLI `/mcp` |
+| Gemini CLI | `gemini-cli` | `~/.gemini/settings.json` 의 `mcpServers.bulc` | compact | `/mcp` (작업 폴더를 신뢰해야 시작됨) |
+| Google Antigravity | `antigravity` | `~/.gemini/config/mcp_config.json`(이전 위치 `~/.gemini/antigravity/mcp_config.json`) | compact | 에이전트 패널 … › MCP Servers › Manage MCP Servers |
+| Claude Desktop | `claude-desktop` | `claude_desktop_config.json` 의 `mcpServers.bulc` | full | 설정 › 개발자 |
+| Claude Code | `claude-code` | `claude mcp add --scope user`(CLI 가 없으면 `~/.claude.json`) | full | `/mcp` |
+| Cursor | `cursor` | `~/.cursor/mcp.json` | compact | 설정 › MCP |
+| VS Code(Copilot 채팅 Agent 모드) | `vscode` | 사용자 `mcp.json` 의 `servers.bulc` | compact | 명령 팔레트 › MCP: List Servers |
+
+`compact` 프로필은 로컬 도구와 `bulc_find_tools`·`bulc_call` 만 노출합니다(도구 수 상한이 있는 클라이언트용 — 앱 도구는 이름으로 찾아 호출). ChatGPT 데스크톱 앱·Antigravity·Cursor·VS Code 가 등록 항목을 실제로 불러오는지는 각 앱에서 확인하십시오(이 저장소의 시험은 설정 파일까지 확인합니다).
+
+#### 3. 직접 설정
 
 **Claude Desktop** — 설정 파일(Windows `%APPDATA%\Claude\claude_desktop_config.json`, macOS `~/Library/Application Support/Claude/claude_desktop_config.json`)에 추가합니다.
 
@@ -96,6 +142,25 @@ claude mcp add bulc --scope user -- npx -y github:Meteor-Simulation/bulc-mcp
 
 ```json
 { "servers": { "bulc": { "type": "stdio", "command": "npx", "args": ["-y", "github:Meteor-Simulation/bulc-mcp"] } } }
+```
+
+**ChatGPT 데스크톱 앱 · Codex** (`~/.codex/config.toml`) — Windows 에서는 `command = "cmd"`, `args = ["/c", "npx", "-y", "github:Meteor-Simulation/bulc-mcp"]`.
+
+```toml
+[mcp_servers.bulc]
+command = "npx"
+args = ["-y", "github:Meteor-Simulation/bulc-mcp"]
+startup_timeout_sec = 30
+tool_timeout_sec = 600
+
+[mcp_servers.bulc.env]
+BULC_MCP_PROFILE = "compact"
+```
+
+**Gemini CLI** (`~/.gemini/settings.json`) · **Google Antigravity** (`~/.gemini/config/mcp_config.json`)
+
+```json
+{ "mcpServers": { "bulc": { "command": "npx", "args": ["-y", "github:Meteor-Simulation/bulc-mcp"], "env": { "BULC_MCP_PROFILE": "compact" }, "timeout": 600000 } } }
 ```
 
 **소스에서**
@@ -134,6 +199,8 @@ node build/server.js
 | `BULC_MCP_WATCH_MS` | `15000` | 앱 연결 감시 간격(`0` 이면 끔) |
 | `BULC_MCP_ATTACH_IMAGES` | `1` | `0` 이면 `capture_view`·`shape_screenshot` 그림을 이미지로 첨부하지 않음 |
 | `BULC_MCP_ALLOW_REMOTE` | `0` | `1` 이면 루프백이 아닌 브리지 주소 허용(권장하지 않음) |
+| `BULC_MCP_ONTOLOGY_DIR` | 설정 폴더의 `BULC-MCP/ontology` | 사용자 온톨로지 팩 폴더(Windows `%APPDATA%\BULC-MCP\ontology`) |
+| `BULC_MCP_ONTOLOGY_BUILTIN_DIR` | 패키지의 `knowledge/packs` | 내장 팩 폴더를 바꿈(시험용) |
 
 ### 도구
 
@@ -153,6 +220,22 @@ node build/server.js
 | `get_project_summary` | | 앱 프로젝트 짧은 요약(0.90 이상은 `project_info` 가 더 자세함) |
 | `run_simulation` | | 모든 앱 버전용 실행 가드 — `validate_project` 를 먼저 돌려 오류가 있으면 실행하지 않음(0.90 이상은 `sim_preflight` → `sim_start` 권장) |
 
+**온톨로지 팩 도구(14종, 모두 앱 없이 동작)** — 스프링클러 조항·규칙·제품·사례 같은 *분야 지식* 그래프를 다룹니다. 앱의 모델 온톨로지 도구(`onto_*`)와는 다른 것입니다.
+
+| 도구 | 하는 일 |
+|---|---|
+| `bulc_onto_packs` | 불러온 팩(내장·사용자)과 노드·관계 수, 출처 상태별 수, 검증 결과 |
+| `bulc_onto_search` | 한·영 낱말로 노드 찾기(분류·팩·출처 상태로 거르기) |
+| `bulc_onto_describe` | 노드 하나의 요약·속성·출처·관계 |
+| `bulc_onto_neighbors` · `bulc_onto_path` | 주변 노드(1–3단계), 두 노드 사이의 근거 경로 |
+| `bulc_onto_rules_for` | 공간 유형·설치 조건에 적용되는 설계 규칙과 근거(상위 공간·하위 조건 포함) |
+| `bulc_onto_check_layout` | 헤드 배치를 규칙의 매개변수로 검토 — 수평거리, 헤드 간 거리, 기둥·벽 이격, 부착면 거리, 조기반응형, 설비 방식, 동시 개방 유량, 덕트 하부, 살수 장애물 → PASS · FAIL · REVIEW · MANUAL · N/A |
+| `bulc_onto_create_pack` | 사용자 팩 만들기 |
+| `bulc_onto_upsert_node` · `bulc_onto_link` · `bulc_onto_remove` | 노드 추가·수정, 관계 추가, 삭제(사용자 팩만) |
+| `bulc_onto_record_case` | 설계안과 BULC 해석 근거(가정 포함)를 사례로 기록 |
+| `bulc_onto_build` | 검증하고 JSON · RDF/Turtle · 그래프 뷰어(`graph.html`)로 내보내기 |
+| `bulc_onto_import` | 팩 폴더·YAML·JSON 가져오기(명령으로는 `bulc-mcp import-pack <폴더>`) |
+
 **앱 도구(BULC 0.103 기준 298종)**: 프로젝트·실행·결과 25 · 건축 도면 3 · BIM 평면·IFC 10 · 형상 14 · 화재 6 · 경계 5 · 압력 존·누설·문 상태 7 · 장치·제어 14 · 격자 21 · 재료 6 · 표면 10 · 출력 10 · FDS 전문가 키 3 · 조회·점검 7 · 온톨로지 5 · 피난 20 · 스프링클러·물분무 33 · HVAC 21 · 층 7 · 가구 3 · 결과 뷰어 11 · 화면 보기 4 · Shape Studio 33 + 정의·배치·스케치 20.
 도구마다 읽기 전용·파괴적·멱등 주석이 붙고, 실행 중인 앱에서만 동작하는 도구(열기·저장·실행·캡처 등)는 "Live app only" 로 표시됩니다.
 
@@ -167,17 +250,26 @@ node build/server.js
 | FDS 6.10.1 키 | `bulc://knowledge/fds-6.10.1/keys`, 그룹별 `bulc://knowledge/fds-6.10.1/namelist/{group}` |
 | 도구 카드 | `bulc://tools/{name}` (설명·스키마·주석·관련 규칙) |
 | 라이브 | `bulc://project/summary`, `bulc://project/deck` (앱 필요) |
-| prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck` |
+| 온톨로지 팩 | `bulc://ontology/index`, 팩 `bulc://ontology/pack/{id}`, 노드 `bulc://ontology/node/{id}` |
+| prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck`, `sprinkler-ontology-design`, `build-ontology` |
 
 LLM 이 지식 팩을 쓰는 방식:
 
-1. **초기화 instructions** — 연결하면 서버가 핵심 규칙 10개(단위, 읽고 쓰기, 도면, 화원 지시, 실행 전 점검·확인, 결과 보고)를 보냅니다.
+1. **초기화 instructions** — 연결하면 서버가 핵심 규칙 11개(단위, 읽고 쓰기, 도면, 화원 지시, 실행 전 점검·확인, 결과 보고, 온톨로지 팩의 출처 상태)를 보냅니다.
 2. **도구 설명의 규칙 힌트** — 앱 도구마다 관련 규칙 id 가 붙어 있어(`[bulc-mcp rules] VENT-002 …`) 모델이 `bulc_knowledge_search "<id>"` 로 원문을 찾습니다.
 3. **계획 점검** — 여러 단계 작업 전에 `bulc_plan_check` 가 도구 순서를 규칙으로 점검해 오류·경고와 따를 플레이북을 돌려줍니다(앱 없이 동작).
 4. **오류 응답의 안내** — 앱이 인자를 거절하거나 없는 도구를 부르면 결과에 규칙 id 와 실제 도구 이름을 덧붙입니다.
 5. **prompts·resources** — 작업별 prompt 가 플레이북 전문과 그 규칙을 한 번에 넣어 줍니다.
 
 자세한 내용은 [knowledge/README.md](knowledge/README.md) 를 보십시오.
+
+### 온톨로지 팩(스프링클러 온톨로지 · 내 온톨로지)
+
+- **내장 팩 `sprinkler`** — NFPC 103 · NFTC 103(2026년 시행 개정 반영), NFPC 203 · 609, 스프링클러헤드 형식승인 기준, NFPA 13(요지), FDS 6.10.1 문서·소스와 논문을 근거로, 조항 → 설계 규칙 → 공간 유형·설치 조건과 설비 방식·구성품·용어·현상을 이은 그래프입니다(노드 177개, 관계 521개). 규칙의 수치는 `params` 로 들어 있어, 배치 검토 도구는 코드가 아니라 팩의 값을 읽습니다.
+- **출처 상태** — 모든 노드에 `verified`(원문·공식 공지로 확인) · `verify-recommended`(적용 전 원문 재확인) · `company-material`(회사 자료) · `simulation`(해석 결과) · `project-criterion`(프로젝트 판정 기준) · `draft`(초안) 가운데 하나가 붙고, 도구 결과에 함께 나옵니다. `verified` 가 아닌 값은 확정된 법규 문구가 아닙니다.
+- **사용자 팩** — `%APPDATA%\BULC-MCP\ontology\<팩 id>\`(macOS `~/Library/Application Support/BULC-MCP/ontology`, Linux `~/.config/BULC-MCP/ontology`)에 두는 YAML 폴더입니다. 내장 노드와 같은 id 를 다시 정의하면 그 위에 덧씌워(overlay) 회사 기준으로 구체화할 수 있습니다. 덧씌운 노드는 도구 결과에 어느 팩의 값인지 함께 표시되고, 출처 없이 규칙을 덧씌우면 `draft` 로 내려갑니다. 같은 id 의 팩을 다시 가져오면(`overwrite`) 이전 팩을 `_backup` 폴더에 보관합니다. 내장 팩은 읽기 전용입니다. 형식은 [knowledge/packs/README.md](knowledge/packs/README.md) 에 있습니다.
+- **쓰는 순서** — `bulc_onto_rules_for`(공간의 규칙과 근거) → 배치 → `bulc_onto_check_layout` → BULC `spr_*`·`sim_*` 로 수리계산·해석 → `bulc_onto_record_case`(설계안과 근거 기록) → `bulc_onto_build`(그래프 뷰어). prompts `sprinkler-ontology-design` 과 `build-ontology` 가 이 순서를 안내합니다.
+- 배치 검토의 PASS 는 규칙 대조 결과일 뿐 인허가 판단이 아닙니다. 적용 전에 원문과 관할 기관의 기준을 확인하고, 성능은 BULC 해석으로 검증하십시오.
 
 ### 도면으로 작업하기
 
@@ -193,6 +285,7 @@ LLM 이 지식 팩을 쓰는 방식:
 
 - 서버는 사용자 PC 에서만 실행되고 `127.0.0.1` 의 BULC 앱에만 연결합니다. 텔레메트리는 없습니다.
 - 서버가 직접 읽는 파일은 사용자가 지정한 도면·덱과 앱의 발견 파일뿐이며, 어디에도 올리지 않습니다. 브리지 토큰은 그 앱 주소에만 보냅니다.
+- `setup`·설치 프로그램은 이 PC 의 AI 앱 설정 파일에 `bulc` 항목만 넣고(바꾸기 전 백업), 다른 내용은 읽어 보내지 않습니다. 사용자 온톨로지 팩은 이 PC 에만 저장됩니다.
 - 다만 **도구 결과(도면 인식 요약, 화면 캡처 포함)는 대화의 일부로 사용자가 쓰는 AI 공급자에게 전달됩니다.** 보안이 엄격한 도면은 로컬 LLM 을 쓰는 MCP 클라이언트를 검토하십시오.
 - 자세한 내용: [PRIVACY_POLICY.md](PRIVACY_POLICY.md), [SECURITY.md](SECURITY.md)
 
@@ -207,6 +300,9 @@ LLM 이 지식 팩을 쓰는 방식:
 | `Tool input error` | 앱이 인자를 검증한 결과입니다. 문구가 제안하는 인자 이름으로 다시 호출 |
 | `project_*`·`sim_*`·`arch_*` 가 없음 | 0.88 이하 앱입니다. 앱을 업데이트하거나 규칙의 대안(파일 메뉴, `run_simulation`, 수동 벽 입력)을 따름(GEN-014, GEN-016, DRW-004) |
 | 도구가 너무 많다는 오류 | `BULC_MCP_PROFILE=compact` 또는 `BULC_MCP_TOOLSETS` 사용 |
+| AI 앱에 `bulc` 가 보이지 않음 | AI 앱을 완전히 종료했다가 다시 실행. `bulc-mcp doctor`(설치 프로그램: 시작 메뉴 › BULC MCP › 연결 점검)로 등록 상태 확인 |
+| `setup` 이 "같은 이름의 다른 서버" 라며 건너뜀 | 예전에 손으로 넣은 `bulc` 항목이 있습니다. `--force` 로 바꾸거나(원래 파일은 백업됨) `--name bulc-mcp` 로 따로 등록 |
+| 웹 ChatGPT·Gemini 웹 앱에서 쓰고 싶음 | 로컬 서버는 연결할 수 없습니다. ChatGPT 데스크톱 앱, Gemini CLI, Google Antigravity 를 쓰십시오 |
 
 ### 라이선스
 
@@ -219,8 +315,8 @@ LLM 이 지식 팩을 쓰는 방식:
 
 ### What it is
 
-BULC MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server. It lets the AI in an MCP client — Claude Desktop,
-Claude Code, Cursor, VS Code and others — drive **the BULC desktop app running on the same PC** (a GPU fire simulator built on
+BULC MCP is a [Model Context Protocol](https://modelcontextprotocol.io) server. It lets the AI in an MCP client — the ChatGPT
+desktop app, Gemini CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code and others — drive **the BULC desktop app running on the same PC** (a GPU fire simulator built on
 FDS 6.10.1, with a 2D/3D building editor) in plain language.
 
 - **Every app feature**: opening and saving projects, drawing recognition, geometry, Shape Studio, meshing, run settings, pre-flight
@@ -235,6 +331,14 @@ FDS 6.10.1, with a 2D/3D building editor) in plain language.
 - **A knowledge pack that prevents mistakes**: an ontology (83 classes), 213 rules (condition → check → fix), 38 common LLM
   mistakes, six playbooks, a Korean–English–FDS–tool glossary and an FDS 6.10.1 key reference, served as MCP resources, prompts and
   tools. Plans and decks are checked before acting (`bulc_plan_check`, `bulc_check_deck`).
+
+- **One set-up for your AI apps**: the Windows installer (with its own Node.js runtime) or `bulc-mcp setup` finds the AI apps on
+  the PC — ChatGPT desktop / Codex, Gemini CLI, Google Antigravity, Claude Desktop, Claude Code, Cursor, VS Code — and registers
+  the server in each, backing up every configuration file first.
+- **A sprinkler ontology, and your own**: a built-in knowledge graph that links code clauses → design rules → space types, with
+  literature, components and phenomena, every node carrying a source status. The model queries it, checks a head layout against the
+  rules' parameters (`bulc_onto_check_layout`) and builds user packs for your products, criteria, design cases and BULC evidence
+  (14 `bulc_onto_*` tools that work without the app).
 
 This repository contains no BULC application or solver source. The server is a thin client of the bridge the app opens on
 `127.0.0.1`.
@@ -258,12 +362,39 @@ BULC 0.88 and older lack `project_*`, `sim_*`, `fire_*`, `evac_run`, `arch_*` an
 1. The **BULC desktop app** (licensed), running — 0.90 or later recommended (0.88 works with the smaller tool set). Installer:
    [Meteor-Simulation/bulc-releases](https://github.com/Meteor-Simulation/bulc-releases/releases/latest). The bridge is on by
    default (`BULC_BRIDGE=0` in the app's environment turns it off).
-2. **Node.js 20+**
-3. An MCP client.
+2. **Node.js 20+** — not needed with the Windows installer, which brings its own runtime.
+3. An MCP client: the ChatGPT desktop app (also the Codex app, CLI and IDE extension), Gemini CLI, Google Antigravity, Claude
+   Desktop, Claude Code, Cursor, VS Code … ChatGPT on the web (chatgpt.com) and the Gemini web app accept only remote (HTTPS) MCP
+   servers, so a local server that works next to the BULC app cannot be connected there.
 
 ### Install
 
-Claude Desktop (`claude_desktop_config.json`):
+**Windows installer (recommended).** Download `BULC-MCP-Setup-<version>.exe` from [Releases](https://github.com/Meteor-Simulation/bulc-mcp/releases/latest) and run it — no admin rights,
+no Node.js needed. Pick the AI apps on the "Connect AI apps" page (only installed apps are touched; each configuration file is backed
+up as `<file>.bulc-mcp-backup`), then quit and restart those apps. The Start-menu group *BULC MCP* has the quick guide, *Reconnect AI
+apps*, *Check connection* and the uninstaller (which removes only the entries pointing at this installation and keeps your ontology
+packs). Silent use: `/VERYSILENT`, `/CLIENTS=chatgpt,gemini-cli`, `/NOCLIENTS`, `/LANG=korean|english`. Ontology packs placed in
+`packs\<folder>\` next to the installer are imported during set-up. The installer is not code-signed: compare its SHA-256 with the
+`.sha256` file of the release (`Get-FileHash`) and choose "More info › Run anyway" if Windows SmartScreen appears.
+
+**One command (Node.js 20+, Windows / macOS / Linux).**
+
+```bash
+npx -y github:Meteor-Simulation/bulc-mcp setup            # register in the AI apps found (shows the changes and asks)
+npx -y github:Meteor-Simulation/bulc-mcp setup --dry-run  # show the changes only
+npx -y github:Meteor-Simulation/bulc-mcp doctor           # self-test, BULC app, registration per app, ontology packs
+npx -y github:Meteor-Simulation/bulc-mcp uninstall        # remove only the entries that start this server
+```
+
+Client ids for `--clients`: `chatgpt` (`~/.codex/config.toml`, shared by the ChatGPT desktop app and Codex), `gemini-cli`
+(`~/.gemini/settings.json`), `antigravity` (`~/.gemini/config/mcp_config.json`), `claude-desktop`, `claude-code` (through
+`claude mcp add --scope user`), `cursor`, `vscode`. With `--profile auto` Claude apps get the full tool list and the others the
+`compact` profile. Other options: `--only-detected`, `--name`, `--npx`, `--command`, `--server`, `--force`, `--yes`, `--json`,
+`--report <html>`; exit codes 0 / 1 / 2 (partial). A configuration file that does not parse is never overwritten. The macOS and Linux
+paths are covered by unit tests only, and whether the ChatGPT desktop app, Antigravity, Cursor and VS Code pick the entry up is
+checked in those apps, not by this repository's tests.
+
+**By hand.** Claude Desktop (`claude_desktop_config.json`):
 
 ```json
 { "mcpServers": { "bulc": { "command": "npx", "args": ["-y", "github:Meteor-Simulation/bulc-mcp"] } } }
@@ -295,7 +426,31 @@ environment variables are listed in the Korean section above.
   `bulc://knowledge/rule/{id}`, `…/rules/{domain}`, `…/class/{name}`, `…/fds-6.10.1/namelist/{group}`, `bulc://tools/{name}`,
   live `bulc://project/summary` and `bulc://project/deck`, and the synthetic `bulc://examples/…`.
 - Prompts: `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`,
-  `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck`.
+  `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck`, `sprinkler-ontology-design`, `build-ontology`.
+
+### Ontology packs (the sprinkler ontology, and your own)
+
+- **Built-in pack `sprinkler`** (177 nodes, 521 relations): Korean fire codes NFPC 103 / NFTC 103 (with the amendments in
+  force in 2026), NFPC 203 / 609, the sprinkler-head type-approval standard, NFPA 13 in outline, the FDS 6.10.1 documentation and
+  source, and papers — as clauses → design rules → space types and installation conditions, plus system types, components, terms and
+  phenomena. Rule values live in `params`, so the layout checker reads the pack, not numbers in code.
+- **Source status on every node**: `verified` (read in the original or an official notice), `verify-recommended`,
+  `company-material`, `simulation`, `project-criterion`, `draft`. Anything but `verified` is not confirmed code text.
+- **Tools** (all work without the app; they are not the app's model-ontology tools `onto_*`): `bulc_onto_packs`, `bulc_onto_search`,
+  `bulc_onto_describe`, `bulc_onto_neighbors`, `bulc_onto_path`, `bulc_onto_rules_for` (rules and their basis for a space or
+  condition), `bulc_onto_check_layout` (coverage, head spacing, column / wall clearance, distance to the mounting surface,
+  quick-response heads, system type, simultaneous flow, ducts, obstructions → PASS / FAIL / REVIEW / MANUAL / N/A),
+  `bulc_onto_create_pack`, `bulc_onto_upsert_node`, `bulc_onto_link`, `bulc_onto_remove`, `bulc_onto_record_case` (a design case with
+  its BULC evidence and assumptions), `bulc_onto_build` (validate, export JSON / RDF Turtle / a self-contained `graph.html` viewer),
+  `bulc_onto_import` (also `bulc-mcp import-pack <folder>`).
+- **User packs** are YAML folders under `%APPDATA%\BULC-MCP\ontology\<id>\` (macOS `~/Library/Application Support/BULC-MCP/ontology`,
+  Linux `~/.config/BULC-MCP/ontology`; override with `BULC_MCP_ONTOLOGY_DIR`). Redefining a built-in node id overlays it, which is how
+  a company pack specialises the base rules; tool results name the pack a value comes from, and a rule overlaid without a source
+  drops to `draft`. Importing a pack over one with the same id (`overwrite`) keeps the previous copy under `_backup`. Built-in packs
+  are read-only. Format: [knowledge/packs/README.md](knowledge/packs/README.md).
+  Resources: `bulc://ontology/index`, `bulc://ontology/pack/{id}`, `bulc://ontology/node/{id}`.
+- A PASS from the layout check is a rule comparison, not an approval: check the original text and your authority's requirements, and
+  verify performance with a BULC run.
 
 ### Example session (synthetic)
 
@@ -324,6 +479,7 @@ model for confidential drawings. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and 
 npm install
 npm run check          # typecheck, build, tests, knowledge lint, public-content scan, licence check, package contents
 npm run gen:examples   # regenerate the synthetic DXF examples
+npm run build:installer   # Windows installer → dist/installer/ (needs Inno Setup 6; fetches the pinned Node.js runtime, SHA-256 checked)
 node scripts/import-snapshot.mjs <export.json> --app-version X.Y.Z   # refresh the bundled tool snapshot
 ```
 

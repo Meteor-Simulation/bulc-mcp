@@ -1,0 +1,12 @@
+{
+ "name": "demo-layout",
+ "mode": "zoned",
+ "head_type": "QR",
+ "heads": [
+  {"id": "M1", "x": 1.0, "y": 1.5, "z": 2.8, "role": "main", "zone": "Z1"},
+  {"id": "M2", "x": 3.0, "y": 1.5, "z": 2.8, "role": "main", "zone": "Z2"},
+  {"id": "D1", "x": 1.0, "y": 2.5, "z": 2.6, "role": "dep", "zone": "Z1"},
+  {"id": "D2", "x": 3.0, "y": 2.5, "z": 2.6, "role": "dep", "zone": "Z2"},
+  {"id": "D3", "x": 3.5, "y": 2.5, "z": 2.6, "role": "dep", "zone": "Z2"}
+ ]
+}

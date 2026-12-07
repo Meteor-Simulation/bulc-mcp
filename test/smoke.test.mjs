@@ -288,8 +288,9 @@ describe("(e) compact profile and safety switches", () => {
     const client = await connect({ BULC_BRIDGE_URL: stub.url, BULC_MCP_PROFILE: "compact" });
     try {
       const { tools } = await client.listTools();
-      assert.ok(tools.length < 20, `compact should be small, got ${tools.length}`);
+      assert.ok(tools.length < 40, `compact should be small, got ${tools.length}`);
       assert.ok(tools.some((t) => t.name === "bulc_call"));
+      assert.ok(tools.some((t) => t.name === "bulc_onto_rules_for"), "the domain ontology tools are in the compact profile too");
       const found = await call(client, "bulc_find_tools", { query: "mesh" });
       assert.match(found.text, /set_mesh/);
       const r = await call(client, "bulc_call", { name: "set_mesh", args: { ni: 8, nj: 8, nk: 8 } });

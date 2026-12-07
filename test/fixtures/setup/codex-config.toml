@@ -1,0 +1,32 @@
+# Synthetic Codex / ChatGPT desktop configuration for the set-up tests.
+model = "example-model"
+notify = ["notifier", "--flag"]
+
+[desktop]
+theme = 'dark'   # trailing comment
+
+[mcp_servers.alpha]
+command = "alpha-server"
+args = [
+  "--port", "1",
+  # a comment inside an array
+  "[not-a-header]",
+]
+startup_timeout_sec = 20
+
+[mcp_servers.alpha.env]
+ALPHA_MODE = "x"
+
+[mcp_servers."quoted name"]
+command = 'C:\tools\quoted.exe'
+description = """
+[mcp_servers.bulc]
+this line only looks like a header inside a multi-line string
+"""
+
+# comment that belongs to the next table
+[projects.'d:\work\example']
+trust_level = "trusted"
+
+[[profiles.list]]
+name = "one"

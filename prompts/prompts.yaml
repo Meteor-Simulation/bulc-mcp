@@ -164,3 +164,50 @@ prompts:
       2. 결과의 규칙 id 마다 bulc_knowledge_search 로 고치는 법을 확인합니다.
       3. 앱이 연결돼 있으면 고칠 도구(fix.tools)를 제안하고, 사용자가 승인하면 적용한 뒤 validate_project 로 다시 확인합니다.
       4. 전용 도구를 먼저 씁니다. 원문 편집이 꼭 필요하면 preview_fds → 수정 → fds_apply_text(dryRun 먼저)로 반영합니다(GEN-017).
+
+  - name: sprinkler-ontology-design
+    title: {ko: "온톨로지 규칙으로 스프링클러 배치 검토", en: "Sprinkler layout from the ontology rules"}
+    description: "공간 유형의 설계 규칙을 온톨로지에서 찾고, 헤드 배치를 규칙 수치로 검토·수정한 뒤 BULC 로 검증하고 설계안과 근거를 기록합니다. Rules for the space from the ontology → layout → rule check → fix → BULC verification → record the case."
+    arguments:
+      - {name: space, description: "공간 유형·설치 조건(예: 지하주차장, 전기차 충전구역, SPACE:… / COND:…) / space type or conditions", required: false}
+      - {name: layout, description: "헤드 배치(좌표 목록, 도면 경로 또는 space_file·layout_file 경로) / head layout, drawing path or JSON file paths", required: false}
+      - {name: pack, description: "설계안을 기록할 사용자 팩 id(선택) / user pack for the case record (optional)", required: false}
+    playbook: 04-sprinkler-design-fds-activation
+    rules: [GEN-010, GEN-011, SPR-004, SPR-017, SPR-040, SPR-050]
+    template: |
+      도메인 온톨로지의 설계 규칙으로 스프링클러 헤드 배치를 검토합니다. Check a sprinkler head layout against the domain ontology's design rules.
+
+      - 공간 / space: {{space}}
+      - 배치 / layout: {{layout}}
+      - 기록할 팩 / pack: {{pack}}
+
+      순서 / Steps
+      1. bulc_onto_search 로 공간 유형·설치 조건 노드(SPACE:… / COND:…)를 찾고, 사용자에게 맞는지 확인합니다. bulc_onto_* 는 앱의 모델 온톨로지(onto_*)가 아닙니다.
+      2. bulc_onto_rules_for {"ids": [공간, 조건 …]} 로 적용 규칙·수치(params)·근거·출처 상태를 읽습니다. 답할 때 규칙 id 와 출처 상태를 함께 밝히고, verify-recommended·company-material·draft 는 확정된 기준 원문처럼 말하지 않습니다.
+      3. 배치가 없으면 규칙 수치로 초안을 제안하되 치수·천장 높이·기둥·벽은 사용자에게 받습니다(GEN-011). 지어내지 않습니다.
+      4. bulc_onto_check_layout 으로 검토합니다(heads·area·obstacles·ceiling_m·system·supply, 또는 space_file + layout_file). FAIL 은 고치고 다시 검토하며, REVIEW 는 빠진 입력을 채우거나 판단 근거를 사용자와 정하고, MANUAL 항목은 점검 목록으로 보여 줍니다.
+      5. 규칙 검토 통과는 승인이 아닙니다. BULC 앱으로 배관망·수리계산(spr_* — spr_run_calc 후 spr_apply_to_fds, SPR-004)과 작동 해석(sim_preflight → 사용자 확인 → sim_start)을 하고, 도구가 돌려준 결과만 보고합니다(GEN-010).
+      6. 사용자가 원하면 bulc_onto_record_case 로 설계안(공간·적용 규칙·검토 결과)과 BULC 해석 근거(가정 조건 필수)를 사용자 팩에 기록합니다. 팩이 없으면 bulc_onto_create_pack 으로 먼저 만듭니다.
+
+  - name: build-ontology
+    title: {ko: "나만의 온톨로지 팩 만들기", en: "Build your own ontology pack"}
+    description: "사용자의 제품·사내 규칙·설계 사례·BULC 해석 근거를 인터뷰해 사용자 온톨로지 팩을 만들고, 기본 조항·규칙에 연결해 빌드하고 그래프 뷰어를 보여 줍니다. Interview the user, create a pack, add sourced nodes, link them to the base clauses, build and show the graph viewer."
+    arguments:
+      - {name: topic, description: "팩에 담을 내용(제품, 사내 설계 기준, 프로젝트 사례 …) / what the pack is about", required: false}
+      - {name: pack_id, description: "팩 id(영문 소문자·숫자·-) / pack id (lower-case)", required: false}
+    playbook: null
+    rules: [GEN-010, GEN-011]
+    template: |
+      사용자의 지식으로 도메인 온톨로지 팩을 만듭니다. Build the user's own domain ontology pack.
+
+      - 주제 / topic: {{topic}}
+      - 팩 id / pack id: {{pack_id}}
+
+      순서 / Steps
+      1. bulc_onto_packs 로 기본 팩과 기존 사용자 팩을 확인합니다. 같은 주제의 팩이 있으면 새로 만들지 말고 그 팩에 더합니다.
+      2. 사용자에게 묻습니다: 무엇을 담을지(제품·구성품, 사내 설계 규칙, 공간·조건, 설계 사례, 시험·해석 결과), 각 내용의 출처(문서 이름·쪽·날짜, 시험 보고서, BULC 프로젝트 파일)와 상태(verified / verify-recommended / company-material / simulation / project-criterion / draft). 사용자가 말하지 않은 값은 적지 않습니다(GEN-011).
+      3. bulc_onto_create_pack {"id": "<팩 id>", "title": "…"} 로 팩을 만듭니다. 기본 어휘(클래스·관계)로 충분하면 classes·relations 를 더하지 않습니다.
+      4. bulc_onto_search 로 연결할 기본 노드(조항 CL:…, 규칙 RULE:…, 공간 SPACE:…, 현상 PHEN:…)를 찾습니다. 기본 규칙을 회사 기준으로 바꿀 때는 같은 id 로 덮어쓰기(overlay)합니다.
+      5. bulc_onto_upsert_node 로 노드를 하나씩 추가합니다: id(<접두어>:<이름>), class, label(한국어), label_en, summary(1–3문장), source{title, ref, retrieved, status}, rel. 설계 규칙은 props.statement·params(단위는 키 이름에: _m, _Lmin, _MPa)·severity·check 를 넣습니다. 거절되면 이유를 읽고 고칩니다.
+      6. bulc_onto_link 로 기본 노드와 잇습니다(based_on 조항, applies_to 공간, constrains 제품, evidenced_by 해석 …). BULC 해석 결과는 bulc_onto_record_case 로 가정 조건과 함께 기록합니다(GEN-010).
+      7. bulc_onto_build {"pack": "<팩 id>"} 로 검증하고 내보냅니다. 오류를 모두 고친 뒤 graph.html 경로를 알려 주고, 브라우저로 열어 노드를 눌러 확인하도록 안내합니다.

@@ -1,0 +1,5 @@
+# Synthetic pack with every validation error and warning (tests only).
+module: meta
+meta:
+  id: bad
+  title: "오류 모음"

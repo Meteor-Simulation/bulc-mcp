@@ -14,7 +14,8 @@ and an FDS 6.10.1 key reference. Rule and class names are English; explanations 
 | 방법 | 예 |
 |---|---|
 | MCP resources | `bulc://knowledge/index`(이 문서), `bulc://knowledge/ontology`, `bulc://knowledge/rules`, `bulc://knowledge/rule/FIRE-001`, `bulc://knowledge/rules/sprinkler`, `bulc://knowledge/class/Mesh`, `bulc://knowledge/playbooks/<이름>`, `bulc://knowledge/glossary`, `bulc://knowledge/fds-6.10.1/keys`, `bulc://knowledge/fds-6.10.1/namelist/PROP` |
-| MCP prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck` |
+| MCP prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck`, `sprinkler-ontology-design`, `build-ontology` |
+| 온톨로지 팩 | `packs/` — 스프링클러 온톨로지(법규 조항 → 설계 규칙 → 공간 유형, 문헌·구성품·현상)와 사용자 팩의 형식. `bulc_onto_*` 도구와 `bulc://ontology/…` 로 읽습니다. [packs/README.md](packs/README.md) 참조 / domain ontology packs (sprinkler codes, clauses, design rules) read through the `bulc_onto_*` tools |
 | 로컬 도구(앱 없이 동작) | `bulc_knowledge_search`(규칙 id·키워드), `bulc_get_rules`(영역·심각도·도구별), `bulc_plan_check`(계획 점검), `bulc_drawing_intake`(도면 분류), `bulc_check_deck`(덱 점검), `bulc_mesh_advisor`(격자 조언) |
 | 도구 설명 | 앱 도구 설명 끝에 관련 규칙 id 가 붙습니다(`[bulc-mcp rules] …`). |
 

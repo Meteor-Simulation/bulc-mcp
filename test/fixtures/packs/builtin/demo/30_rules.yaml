@@ -1,0 +1,117 @@
+# Synthetic design rules for tests — one per check kind of the layout checker (values are fictional).
+module: rules
+nodes:
+  - id: RULE:COV-2P0
+    class: DesignRule
+    label: "수평거리 2.0 m"
+    label_en: "horizontal distance ≤ 2.0 m"
+    summary: "모든 지점에서 가장 가까운 헤드까지 2.0 m 이하여야 합니다."
+    props: {statement: "모든 지점에서 가장 가까운 헤드까지의 수평거리는 2.0 m 이하로 한다.", params: {limit_m: 2.0, grid_m: 0.5}, severity: error, check: coverage, bulc_tools: [spr_run_calc], bulc_rules: [SPR-004]}
+    source: {title: "Demo Code 5(1)", status: verified}
+    rel:
+      - [based_on, CL:DEMO-5-1]
+      - [applies_to, SPACE:Car-Park]
+
+  - id: RULE:SKIP-2P0
+    class: DesignRule
+    label: "폐쇄형 헤드 간 2.0 m"
+    label_en: "closed heads at least 2.0 m apart"
+    summary: "폐쇄형 헤드끼리 2.0 m 보다 가까우면 스키핑 위험이 있습니다."
+    props: {statement: "폐쇄형 헤드 사이 거리는 2.0 m 이상으로 한다.", params: {min_spacing_m: 2.0}, severity: warning, check: skip_pairs}
+    source: {title: "Demo Journal 2020", status: verify-recommended}
+    rel:
+      - [based_on, PAPER:Demo-2020]
+      - [mitigates, PHEN:Skip-Effect]
+      - [applies_to, SPACE:Car-Park]
+
+  - id: RULE:CLR-50
+    class: DesignRule
+    label: "헤드 주위 0.5 m 살수 공간"
+    label_en: "0.5 m clear space around heads"
+    summary: "기둥은 헤드에서 0.5 m, 벽은 0.1 m 이상 떨어져야 합니다."
+    props: {statement: "헤드 반경 0.5 m 안에 전고 장애물을 두지 않고 벽과는 0.1 m 이상 띄운다.", params: {clear_radius_m: 0.5, wall_clear_m: 0.1}, severity: error, check: clearance}
+    source: {title: "Demo Code 5(2)", status: verify-recommended}
+    rel:
+      - [based_on, CL:DEMO-5-2]
+      - [applies_to, COND:Column-Near]
+
+  - id: RULE:ATT-30
+    class: DesignRule
+    label: "부착면 거리 0.3 m"
+    label_en: "mounting surface distance ≤ 0.3 m"
+    summary: "폐쇄형 헤드는 천장에서 0.3 m 이내에 둡니다."
+    props: {statement: "헤드와 부착면 사이는 0.3 m 이하로 한다.", params: {max_m: 0.3}, severity: error, check: attach}
+    source: {title: "Demo Code 6", status: verified}
+    rel:
+      - [based_on, CL:DEMO-5-1]
+      - [applies_to, SPACE:Car-Park]
+
+  - id: RULE:QR-ZONE
+    class: DesignRule
+    label: "충전 구역 조기반응형 헤드"
+    label_en: "quick-response heads in charging areas"
+    summary: "충전 구역의 폐쇄형 헤드는 조기반응형이어야 합니다."
+    props: {statement: "충전 구역의 폐쇄형 헤드는 조기반응형으로 한다.", params: {head_type: "quick-response"}, severity: error, check: qr_heads}
+    source: {title: "Demo Code 7", status: verified}
+    rel:
+      - [applies_to, SPACE:Charging-Area]
+
+  - id: RULE:SYS-WET
+    class: DesignRule
+    label: "습식 설비"
+    label_en: "wet-pipe system"
+    summary: "주차장은 습식 설비로 합니다."
+    props: {statement: "주차장의 설비는 습식으로 한다.", params: {system: "wet"}, severity: error, check: system_type}
+    source: {title: "Demo Code 8", status: verified}
+    rel:
+      - [applies_to, SPACE:Car-Park]
+
+  - id: RULE:FLOW-80
+    class: DesignRule
+    label: "동시 개방 유량"
+    label_en: "flow of heads opening together"
+    summary: "함께 열리는 헤드 수 × 80 L/min 을 급수가 감당해야 합니다."
+    props: {statement: "동시에 열리는 헤드 수에 80 L/min 을 곱한 유량을 급수가 공급해야 한다.", params: {q_head_Lmin: 80, p_MPa: 0.1}, severity: warning, check: zone_flow}
+    source: {title: "Demo Code 9", status: verified}
+    rel:
+      - [applies_to, COND:Water-Supply]
+
+  - id: RULE:DUCT-1P0
+    class: DesignRule
+    label: "폭 1.0 m 초과 덕트 하부 헤드"
+    label_en: "heads below ducts wider than 1.0 m"
+    summary: "폭 1.0 m 를 넘는 덕트 아래에도 헤드를 둡니다."
+    props: {statement: "폭 1.0 m 를 초과하는 덕트 아래에도 헤드를 설치한다.", params: {width_limit_m: 1.0}, severity: error, check: duct_below}
+    source: {title: "Demo Code 10", status: verify-recommended}
+    rel:
+      - [applies_to, COND:Duct-Over]
+
+  - id: RULE:OBS-3X
+    class: DesignRule
+    label: "장애물 폭 3배 이격"
+    label_en: "three times the obstruction width"
+    summary: "장애물 아래가 아니면 장애물 폭의 3배 이상 떨어져야 합니다."
+    props: {statement: "헤드는 장애물 아래에 두거나 장애물 폭의 3배 이상 떨어뜨린다.", params: {spacing_factor: 3}, severity: error, check: obstruction}
+    source: {title: "Demo Code 11", status: verify-recommended}
+    rel:
+      - [applies_to, COND:Duct-Over]
+
+  - id: RULE:DET-NOTE
+    class: DesignRule
+    label: "감지기 위치 확인"
+    label_en: "check the detector position"
+    summary: "충전 구역 위 감지기 위치를 확인합니다."
+    props: {statement: "충전 구역 상부의 감지기 위치를 확인한다.", params: {}, severity: info, check: null}
+    source: {title: "Demo Code 12", status: verify-recommended}
+    rel:
+      - [applies_to, SPACE:Charging-Area]
+
+  - id: RULE:SIM-CHECK
+    class: DesignRule
+    label: "해석으로 확인"
+    label_en: "verify by simulation"
+    summary: "배치는 해석 결과로 확인합니다."
+    props: {statement: "배치는 BULC 해석으로 확인한다.", params: {}, severity: error, check: sim_verdict}
+    source: {title: "Demo practice", status: draft}
+    rel:
+      - [applies_to, SPACE:Charging-Area]

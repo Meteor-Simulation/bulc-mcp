@@ -1,0 +1,52 @@
+# Synthetic spaces and conditions for tests: Car-Park ⊃ Charging-Area ⊃ Duct-Over; Small-Bay is_a Car-Park.
+module: spaces
+nodes:
+  - id: SPACE:Car-Park
+    class: SpaceType
+    label: "지하 주차장"
+    label_en: "underground car park"
+    summary: "지하에 있는 주차장입니다."
+    source: {title: "Demo Code", status: verified}
+
+  - id: SPACE:Charging-Area
+    class: SpaceType
+    label: "충전 구역"
+    label_en: "charging area"
+    summary: "주차장 안의 충전 구역입니다."
+    source: {title: "Demo Code", status: verified}
+    rel:
+      - [located_in, SPACE:Car-Park]
+
+  - id: SPACE:Small-Bay
+    class: SpaceType
+    label: "소형 주차구획"
+    label_en: "small parking bay"
+    summary: "주차장의 한 종류인 소형 구획입니다."
+    source: {title: "Demo Code", status: verified}
+    rel:
+      - [is_a, SPACE:Car-Park]
+
+  - id: COND:Column-Near
+    class: InstallCondition
+    label: "기둥 인접"
+    label_en: "next to a column"
+    summary: "헤드가 기둥 가까이에 있는 조건입니다."
+    source: {title: "Demo Code", status: verified}
+    rel:
+      - [located_in, SPACE:Car-Park]
+
+  - id: COND:Duct-Over
+    class: InstallCondition
+    label: "덕트 하부"
+    label_en: "below a duct"
+    summary: "천장 덕트 아래에 헤드가 있는 조건입니다."
+    source: {title: "Demo Code", status: verified}
+    rel:
+      - [part_of, SPACE:Charging-Area]
+
+  - id: COND:Water-Supply
+    class: InstallCondition
+    label: "수원·급수"
+    label_en: "water supply"
+    summary: "급수 능력과 관련된 조건입니다."
+    source: {title: "Demo Code", status: verified}

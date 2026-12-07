@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>불씨 BUL:C MCP 사용 안내 / BULC MCP quick guide</title>
+<style>
+  :root { color-scheme: light dark; --fg:#1d2330; --muted:#5d6675; --bg:#fff; --line:#d9dee7; --accent:#c2410c; --box:#f4f6fa; --ok:#1d7a3e; --warn:#9a6a00; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#e6e9ef; --muted:#a3abb8; --bg:#16191f; --line:#343a46; --accent:#fb923c; --box:#1f242c; --ok:#5fcf86; --warn:#f0c05a; } }
+  * { box-sizing: border-box; }
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; color: var(--fg); background: var(--bg); margin: 0; line-height: 1.7; word-break: keep-all; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 80px; }
+  header { border-bottom: 3px solid var(--accent); padding-bottom: 10px; margin-bottom: 18px; }
+  h1 { font-size: 1.8rem; margin: 0; } h2 { font-size: 1.3rem; margin: 40px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 22px 0 6px; }
+  nav a { margin-right: 14px; } a { color: var(--accent); }
+  .muted { color: var(--muted); font-size: .92em; }
+  code, kbd { font-family: Consolas, "D2Coding", monospace; font-size: .88em; background: var(--box); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .box { background: var(--box); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 4px; margin: 14px 0; }
+  .box.ok { border-left-color: var(--ok); } .box.warn { border-left-color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; } th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+  th { font-size: .88em; color: var(--muted); }
+  ol.ask { padding-left: 0; list-style: none; counter-reset: ask; }
+  ol.ask li { counter-increment: ask; background: var(--box); border-radius: 6px; padding: 10px 12px 10px 46px; margin: 10px 0; position: relative; }
+  ol.ask li::before { content: counter(ask); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; text-align: center; line-height: 24px; font-size: .85em; }
+  .what { display: block; font-size: .85em; color: var(--muted); margin-bottom: 2px; }
+  .say { display: block; font-size: 1em; }
+  button.copy { float: right; margin-left: 8px; font: inherit; font-size: .8em; padding: 2px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  .en { margin-top: 56px; border-top: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>불씨 BUL:C MCP 사용 안내</h1>
+  <p class="muted">AI 앱(ChatGPT, Gemini, Claude 등)에서 BULC 데스크톱 앱을 말로 다루게 해 주는 연결 프로그램입니다.</p>
+  <nav><a href="#ko-start">시작하기</a><a href="#ko-apps">AI 앱별 확인</a><a href="#ko-ask">요청 예시</a><a href="#ko-help">문제 해결</a><a href="#ko-remove">제거</a><a href="#en">English</a></nav>
+</header>
+
+<h2 id="ko-start">1. 무엇이 설치되었나요</h2>
+<ul>
+  <li><strong>BULC MCP</strong> — AI 앱과 BULC 데스크톱 앱을 이어 주는 연결 프로그램(MCP 서버)입니다. 이 PC 안에서만 동작합니다.</li>
+  <li>이 프로그램 전용 <strong>Node.js</strong> 실행 파일 — 따로 설치할 것이 없습니다.</li>
+  <li><strong>지식 팩</strong> — 화재 해석 규칙, 작업 절차, 용어집, 그리고 <strong>스프링클러 온톨로지</strong>(법규 조항 → 설계 규칙 → 공간 유형, 문헌, 구성품, 현상을 잇는 지식 그래프)입니다.</li>
+  <li>설치 프로그램이 이 PC에서 찾은 AI 앱의 설정에 <code>bulc</code> 항목을 넣었습니다. 바꾸기 전 원래 설정 파일은 <code>파일이름.bulc-mcp-backup</code>으로 남겨 두었습니다.</li>
+</ul>
+<p class="muted">설치 위치: <code>%LOCALAPPDATA%\Programs\bulc-mcp</code> · 연결 결과: 같은 폴더의 <code>setup-result.html</code></p>
+
+<h3>먼저 준비할 것</h3>
+<ol>
+  <li><strong>BULC 데스크톱 앱</strong>(사용권 필요)을 설치하고, AI와 작업하는 동안 <strong>실행해 두세요</strong>. AI는 실행 중인 BULC 앱을 통해 프로젝트를 열고, 도면을 읽고, 해석을 돌립니다. 설치 파일: <a href="https://github.com/Meteor-Simulation/bulc-releases/releases/latest">BULC 릴리스 페이지</a>.<br>
+    <span class="muted">BULC 앱이 꺼져 있어도 규칙·지식 검색, 계획 점검, 스프링클러 온톨로지 조회와 배치 검토는 동작합니다.</span></li>
+  <li>연결한 <strong>AI 앱을 완전히 종료한 뒤 다시 실행</strong>하세요. AI 앱은 시작할 때 설정을 읽습니다.</li>
+  <li>AI에게 <q>BULC 연결 상태를 확인해 줘</q>라고 말해 보세요. 연결 상태와 BULC 앱이 켜져 있는지 알려 줍니다.</li>
+</ol>
+
+<h2 id="ko-apps">2. AI 앱별로 확인하는 곳</h2>
+<table>
+<thead><tr><th>AI 앱</th><th>연결을 확인하는 곳</th></tr></thead>
+<tbody>
+<tr><td><strong>ChatGPT 데스크톱 앱</strong><br><span class="muted">Codex 앱·CLI·IDE 확장도 같은 설정을 씁니다</span></td><td>앱을 다시 시작한 뒤 <strong>설정 › MCP 서버</strong>(Settings › MCP servers)에 <code>bulc</code>가 있습니다. Codex CLI는 새로 시작해 <code>/mcp</code>를 입력하고, IDE의 Codex 확장은 'Restart extension' 뒤에 보입니다.</td></tr>
+<tr><td><strong>Gemini CLI</strong></td><td>터미널에서 <code>gemini</code>를 새로 시작하고 <code>/mcp</code>를 입력하면 <code>bulc</code>와 도구 목록이 보입니다. 신뢰하지 않은 폴더에서는 MCP 서버가 시작되지 않으니, 작업 폴더를 신뢰(trust)하세요.</td></tr>
+<tr><td><strong>Google Antigravity</strong></td><td>앱을 다시 시작한 뒤 에이전트 패널의 <strong>… 메뉴 › MCP Servers › Manage MCP Servers</strong>에서 새로 고침하면 <code>bulc</code>가 보입니다.</td></tr>
+<tr><td><strong>Claude Desktop</strong></td><td>작업 표시줄 트레이 아이콘에서 <strong>종료</strong>한 뒤 다시 실행합니다. <strong>설정 › 개발자</strong>(Developer)에서 <code>bulc</code>가 running으로 보이고, 대화 입력창의 도구 메뉴에 BULC 도구가 나타납니다.</td></tr>
+<tr><td><strong>Claude Code</strong></td><td>새 터미널에서 <code>claude</code>를 시작하고 <code>/mcp</code>를 입력하면 <code>bulc</code>가 connected로 보입니다.</td></tr>
+<tr><td><strong>Cursor</strong></td><td><strong>Cursor 설정 › MCP</strong>(Tools &amp; MCP)에서 <code>bulc</code>가 켜져 있는지 확인하세요. 보이지 않으면 Cursor를 다시 시작합니다.</td></tr>
+<tr><td><strong>VS Code</strong></td><td>명령 팔레트(<kbd>Ctrl+Shift+P</kbd>) › <strong>MCP: List Servers</strong>에서 <code>bulc</code>를 시작하고, Copilot 채팅을 Agent 모드로 두면 도구 아이콘에 BULC 도구가 보입니다.</td></tr>
+</tbody>
+</table>
+<div class="box warn">
+  <strong>웹에서 쓰는 ChatGPT(chatgpt.com)와 Gemini 웹 앱은 연결할 수 없습니다.</strong>
+  웹 서비스는 인터넷에 공개된 원격(HTTPS) MCP 서버만 연결합니다. BULC MCP는 이 PC에서 BULC 앱 옆에서 동작하는 로컬 서버라서
+  웹 브라우저 속 AI는 닿을 수 없습니다. <strong>ChatGPT는 데스크톱 앱</strong>을, <strong>Gemini는 Gemini CLI나 Google Antigravity</strong>를 쓰세요.
+</div>
+<p class="muted">Claude 앱에는 BULC 도구 전체가, 그 밖의 AI 앱에는 도구 수 제한에 맞춘 간추린 목록(compact)이 등록됩니다. 간추린 목록에서도 AI가 <code>bulc_find_tools</code>로 필요한 앱 도구를 찾아 씁니다.</p>
+
+<h2 id="ko-ask">3. 이렇게 요청해 보세요</h2>
+<p>아래 문장을 복사해 AI 앱 대화창에 붙여 넣으세요. 경로와 숫자는 내 상황에 맞게 바꿉니다. 도면이나 파일은 채팅에 첨부하지 말고 <strong>PC의 전체 경로</strong>를 적어 주세요(MCP 서버는 첨부 파일을 읽을 수 없습니다).</p>
+<ol class="ask">
+  <li><span class="what">연결 확인</span><span class="say">BULC 연결 상태를 확인해 줘. 앱이 켜져 있는지, 어떤 도구를 쓸 수 있는지 알려 줘.</span></li>
+  <li><span class="what">공간에 맞는 스프링클러 규칙 (온톨로지)</span><span class="say">지하주차장의 전기차 충전구역에 스프링클러를 설계할 때 적용되는 규칙을 스프링클러 온톨로지에서 찾아 줘. 규칙마다 근거 조항과 출처 상태(확인됨·재확인 권장 등)를 함께 표로 정리해 줘.</span></li>
+  <li><span class="what">헤드 배치 검토</span><span class="say">이 헤드 배치를 전기차 충전구역 규칙으로 검토해 줘. 구역은 가로 0~12 m, 세로 0~8 m, 천장 높이 3.2 m, 습식 설비야. 폐쇄형 헤드는 (2,2) (6,2) (10,2) (2,6) (6,6) (10,6)에 있고, 기둥이 x 5.8~6.2 m, y 3.8~4.2 m에 있어. 통과하지 못한 항목과 고칠 방법을 알려 줘.</span></li>
+  <li><span class="what">규칙의 근거 따라가기</span><span class="say">헤드 사이 최소 간격 규칙이 어떤 조항과 현상(스키핑)에 근거하는지 온톨로지의 관계를 따라가서 보여 줘.</span></li>
+  <li><span class="what">내 온톨로지 팩 만들기</span><span class="say">우리 회사 제품과 설계 기준을 담을 온톨로지 팩 'my-company'를 만들고 싶어. 필요한 내용을 하나씩 물어보고, 제품은 회사 자료로, 내가 말한 기준은 초안으로 표시해서 기본 스프링클러 조항과 연결해 줘.</span></li>
+  <li><span class="what">팩 점검과 그래프 보기</span><span class="say">'my-company' 팩을 점검해서 오류와 경고를 알려 주고, 문제가 없으면 내보낸 뒤 그래프 보기 파일(graph.html) 위치를 알려 줘.</span></li>
+  <li><span class="what">BULC 해석 결과를 근거로 기록</span><span class="say">방금 BULC로 돌린 스프링클러 작동 해석 결과(첫 헤드 작동 시각, 작동한 헤드 수)를 이 설계안의 검증 근거로 'my-company' 팩에 기록해 줘. 해석에 쓴 가정 조건도 함께 적어 줘.</span></li>
+  <li><span class="what">도면에서 화재 해석까지</span><span class="say">D:\프로젝트\도면\1층평면.dxf로 BULC에 건물을 만들어 줘. 단위와 층고는 나에게 먼저 물어보고, 거실 가운데에 2 MW 화재를 두고 연기 해석을 준비한 다음, 실행하기 전에 조건을 요약해서 보여 줘.</span></li>
+  <li><span class="what">스프링클러 수리계산</span><span class="say">지금 BULC 프로젝트의 스프링클러 배관망으로 수리계산을 하고, 필요한 펌프 사양과 설계 검토 결과를 정리해 줘.</span></li>
+  <li><span class="what">결과 정리</span><span class="say">해석이 끝나면 최대 열방출률과 감지기 작동 시각을 요약하고, 출구별 피난 허용 시간(ASET, 바닥에서 1.8 m 높이 기준)을 계산해 줘.</span></li>
+</ol>
+<p class="muted">온톨로지의 법규 값은 출처 상태와 함께 읽으세요. '재확인 권장', '회사 자료', '초안'은 확정된 법규 문구가 아니며, 적용 전에 원문과 관할 기관의 기준으로 확인해야 합니다. AI는 사용자가 말한 내용과 도구가 돌려준 결과만 사용자 팩에 기록합니다.</p>
+
+<h2>4. 개인정보</h2>
+<ul>
+  <li>BULC MCP는 이 PC에서만 실행되고, 같은 PC의 BULC 앱(<code>127.0.0.1</code>)에만 연결합니다. 사용 기록을 어디에도 보내지 않습니다.</li>
+  <li>다만 <strong>도구 결과(도면 인식 요약, 화면 캡처 포함)는 대화의 일부로, 사용자가 고른 AI 공급자(OpenAI, Google, Anthropic 등)에게 전달됩니다.</strong> 보안이 엄격한 도면은 회사의 AI 사용 지침을 먼저 확인하세요.</li>
+  <li>직접 만든 온톨로지 팩은 이 PC의 <code>%APPDATA%\BULC-MCP\ontology</code>에 저장됩니다.</li>
+</ul>
+
+<h2 id="ko-help">5. 문제 해결</h2>
+<p>먼저 시작 메뉴 › BULC MCP › <strong>연결 점검</strong>을 실행하세요. 서버 자체 시험, BULC 앱 연결, AI 앱별 등록 상태를 한 번에 보여 줍니다.</p>
+<table>
+<thead><tr><th>증상</th><th>해결 방법</th></tr></thead>
+<tbody>
+<tr><td>AI 앱에 BULC 도구가 보이지 않습니다</td><td>AI 앱을 완전히 종료한 뒤 다시 실행하세요(창만 닫으면 백그라운드에 남는 앱이 있습니다). 그래도 없으면 시작 메뉴 › BULC MCP › <strong>AI 앱 다시 연결</strong>을 실행하세요.</td></tr>
+<tr><td>AI 앱을 BULC MCP보다 나중에 설치했습니다</td><td>시작 메뉴 › BULC MCP › <strong>AI 앱 다시 연결</strong>을 실행하세요. 바꿀 내용을 보여 주고 확인을 받은 뒤 등록합니다.</td></tr>
+<tr><td>"BULC 앱에 연결할 수 없습니다"</td><td>BULC 데스크톱 앱을 실행하세요. 앱이 켜지면 BULC MCP가 자동으로 찾습니다. 그래도 안 되면 AI에게 연결 상태를 확인해 달라고 하세요.</td></tr>
+<tr><td>연결 결과에 '실패 — JSON 형식 오류'가 있습니다</td><td>그 AI 앱의 설정 파일이 이미 깨져 있어 BULC MCP가 손대지 않았습니다. 결과 페이지에 적힌 파일을 메모장으로 열어 고치거나, 같은 폴더의 <code>.bulc-mcp-backup</code> 파일로 되돌린 뒤 'AI 앱 다시 연결'을 실행하세요.</td></tr>
+<tr><td>연결 결과에 '건너뜀(이름 충돌)'이 있습니다</td><td>그 AI 앱에 <code>bulc</code>라는 이름의 다른 서버(예: 예전에 쓰던 연결)가 이미 있어 그대로 두었습니다. 결과 페이지 '도움말'에 명령 프롬프트(cmd)에 붙여 넣을 명령 두 가지가 있습니다 — 그 항목을 덮어쓰는 명령(원래 파일은 백업됩니다)과, 그 항목을 둔 채 <code>bulc-mcp</code>라는 다른 이름으로 함께 등록하는 명령입니다.</td></tr>
+<tr><td>Gemini CLI에서 bulc가 시작되지 않습니다</td><td>지금 폴더를 신뢰(trust)했는지 확인하세요. 신뢰하지 않은 폴더에서는 MCP 서버가 시작되지 않습니다.</td></tr>
+<tr><td>다시 설치하거나 업데이트할 때 '파일이 사용 중'이라고 합니다</td><td>BULC MCP를 쓰고 있는 AI 앱을 모두 종료하고 다시 시도하세요.</td></tr>
+<tr><td>회사에서 온톨로지 팩을 받았습니다</td><td>설치 파일과 같은 폴더의 <code>packs</code> 폴더 안에 팩 폴더를 두고 설치하면 자동으로 가져옵니다. 이미 설치했다면 AI에게 "이 폴더의 온톨로지 팩을 가져와 줘: (폴더 경로)"라고 요청하세요.</td></tr>
+</tbody>
+</table>
+
+<h2 id="ko-remove">6. 제거</h2>
+<p>Windows <strong>설정 › 앱 › 설치된 앱 › BULC MCP › 제거</strong>, 또는 시작 메뉴 › BULC MCP › <strong>BULC MCP 제거</strong>를 실행합니다.</p>
+<ul>
+  <li>AI 앱 설정에서 이 설치본을 가리키는 <code>bulc</code> 항목을 먼저 지우고, 그다음 프로그램 파일을 지웁니다. 다른 서버 항목은 건드리지 않습니다.</li>
+  <li><strong>직접 만든 온톨로지 팩(<code>%APPDATA%\BULC-MCP\ontology</code>)은 지우지 않습니다.</strong> 필요 없으면 그 폴더를 직접 지우세요.</li>
+  <li>설정 파일 백업(<code>*.bulc-mcp-backup</code>)도 남겨 둡니다.</li>
+</ul>
+
+<h2>7. 고급 사용</h2>
+<ul>
+  <li>명령으로 실행: <code>"%LOCALAPPDATA%\Programs\bulc-mcp\runtime\node.exe" "%LOCALAPPDATA%\Programs\bulc-mcp\app\build\server.js" doctor</code> (그 밖에 <code>setup --dry-run</code>, <code>uninstall</code>, <code>import-pack &lt;폴더&gt;</code>, <code>--help</code>)</li>
+  <li>조용히 설치: <code>BULC-MCP-Setup.exe /VERYSILENT</code> (찾은 AI 앱 모두 연결), <code>/CLIENTS=chatgpt,gemini-cli</code> (고른 앱만), <code>/NOCLIENTS</code> (연결하지 않음)</li>
+  <li>설정 파일 위치: ChatGPT·Codex <code>%USERPROFILE%\.codex\config.toml</code>, Gemini CLI <code>%USERPROFILE%\.gemini\settings.json</code>, Antigravity <code>%USERPROFILE%\.gemini\config\mcp_config.json</code>, Claude Desktop <code>%APPDATA%\Claude\claude_desktop_config.json</code>, Claude Code <code>%USERPROFILE%\.claude.json</code>, Cursor <code>%USERPROFILE%\.cursor\mcp.json</code>, VS Code <code>%APPDATA%\Code\User\mcp.json</code></li>
+  <li>소스와 자세한 설명: <a href="https://github.com/Meteor-Simulation/bulc-mcp">github.com/Meteor-Simulation/bulc-mcp</a></li>
+</ul>
+
+<section class="en" id="en" lang="en">
+<h2>English</h2>
+<p><strong>BULC MCP</strong> lets AI apps (ChatGPT, Gemini, Claude and others) drive the BULC desktop app in plain language. It runs on this PC only.</p>
+
+<h3>What was installed</h3>
+<ul>
+  <li>The BULC MCP server, its own Node.js runtime (nothing else to install), and the knowledge pack: fire-modelling rules, playbooks, a glossary and the <strong>sprinkler ontology</strong> — a knowledge graph of codes and clauses, design rules, space types, literature, components and phenomena.</li>
+  <li>A <code>bulc</code> entry in the AI apps found on this PC. Every configuration file was backed up first as <code>&lt;file&gt;.bulc-mcp-backup</code>.</li>
+  <li>Location: <code>%LOCALAPPDATA%\Programs\bulc-mcp</code>; the connection result is <code>setup-result.html</code> in that folder.</li>
+</ul>
+
+<h3>Before you start</h3>
+<ol>
+  <li>Install the <strong>BULC desktop app</strong> (licence required) and <strong>keep it running</strong> while you work with the AI — the AI opens projects, reads drawings and runs simulations through it. Download: <a href="https://github.com/Meteor-Simulation/bulc-releases/releases/latest">BULC releases</a>. Knowledge and rule search, plan checks and the sprinkler ontology tools work without it.</li>
+  <li><strong>Quit each connected AI app completely and start it again</strong> — apps read their configuration at start-up.</li>
+  <li>Ask the AI: <q>Check the BULC connection.</q></li>
+</ol>
+
+<h3>Where to look in each AI app</h3>
+<table>
+<thead><tr><th>AI app</th><th>Where to see it</th></tr></thead>
+<tbody>
+<tr><td><strong>ChatGPT desktop app</strong> (and the Codex app, CLI and IDE extension)</td><td>Restart the app; <strong>Settings › MCP servers</strong> lists <code>bulc</code>. Codex CLI: <code>/mcp</code> after a restart. IDE extension: after 'Restart extension'.</td></tr>
+<tr><td><strong>Gemini CLI</strong></td><td>Start <code>gemini</code> again and type <code>/mcp</code>. MCP servers do not start in untrusted folders — trust your working folder.</td></tr>
+<tr><td><strong>Google Antigravity</strong></td><td>Restart, then the agent panel's <strong>… menu › MCP Servers › Manage MCP Servers</strong> and refresh.</td></tr>
+<tr><td><strong>Claude Desktop</strong></td><td>Quit from the tray icon and start again; <strong>Settings › Developer</strong> shows <code>bulc</code> as running and the tools menu of the chat box lists the BULC tools.</td></tr>
+<tr><td><strong>Claude Code</strong></td><td>Start <code>claude</code> in a new terminal and type <code>/mcp</code>.</td></tr>
+<tr><td><strong>Cursor</strong></td><td><strong>Cursor Settings › MCP</strong> (Tools &amp; MCP): make sure <code>bulc</code> is enabled; restart Cursor if it is missing.</td></tr>
+<tr><td><strong>VS Code</strong></td><td>Command Palette (<kbd>Ctrl+Shift+P</kbd>) › <strong>MCP: List Servers</strong> › start <code>bulc</code>; in Copilot Chat agent mode the tools appear under the tools icon.</td></tr>
+</tbody>
+</table>
+<div class="box warn"><strong>ChatGPT on the web (chatgpt.com) and the Gemini web app cannot be connected.</strong> Web services connect only to remote (HTTPS) MCP servers on the internet; BULC MCP is a local server next to the BULC app on this PC. Use the <strong>ChatGPT desktop app</strong>, and the <strong>Gemini CLI or Google Antigravity</strong>.</div>
+<p class="muted">Claude apps get the full BULC tool list; other AI apps get a compact list that fits their tool limits — the AI then finds app tools with <code>bulc_find_tools</code>.</p>
+
+<h3>Ten requests to try</h3>
+<p>Paste one into the chat. Give drawings and files as <strong>full paths on this PC</strong> — the server cannot read chat attachments.</p>
+<ol class="ask">
+  <li><span class="what">Connection check</span><span class="say">Check the BULC connection: is the app running, and which tools can you use?</span></li>
+  <li><span class="what">Sprinkler rules for a space (ontology)</span><span class="say">Find the design rules from the sprinkler ontology that apply to an EV charging zone in an underground car park, with the basis clause and the source status of each rule, as a table.</span></li>
+  <li><span class="what">Check a head layout</span><span class="say">Check this head layout against the EV charging zone rules: area x 0–12 m, y 0–8 m, ceiling 3.2 m, wet system; closed heads at (2,2) (6,2) (10,2) (2,6) (6,6) (10,6); a column at x 5.8–6.2 m, y 3.8–4.2 m. Tell me what fails and how to fix it.</span></li>
+  <li><span class="what">Follow a rule to its basis</span><span class="say">Show how the minimum head spacing rule connects to its clauses and to the skipping phenomenon in the ontology.</span></li>
+  <li><span class="what">Build your own ontology pack</span><span class="say">I want an ontology pack 'my-company' for our products and design criteria. Ask me what you need one item at a time, mark products as company material and my criteria as drafts, and link them to the base sprinkler clauses.</span></li>
+  <li><span class="what">Check the pack and view the graph</span><span class="say">Validate the 'my-company' pack, list errors and warnings, export it if it is clean, and tell me where the graph viewer (graph.html) is.</span></li>
+  <li><span class="what">Record a BULC result as evidence</span><span class="say">Record the sprinkler activation run I just did in BULC (first activation time, number of opened heads) as evidence for this design case in the 'my-company' pack, with the assumptions of the run.</span></li>
+  <li><span class="what">From a drawing to a fire model</span><span class="say">Build the building in BULC from D:\Projects\drawings\floor1.dxf — ask me for units and storey height first — put a 2 MW fire in the middle of the living room, prepare the smoke run and summarise the conditions before you start it.</span></li>
+  <li><span class="what">Sprinkler hydraulics</span><span class="say">Run the hydraulic calculation for the sprinkler network in the open BULC project and summarise the pump requirement and the design review.</span></li>
+  <li><span class="what">Results</span><span class="say">When the run has finished, summarise the peak heat release rate and the detector activation times, and compute ASET per exit at 1.8 m above the floor.</span></li>
+</ol>
+<p class="muted">Read code values in the ontology together with their source status: 'verify-recommended', 'company-material' and 'draft' are not confirmed code text — check the original and your authority's requirements before applying them. The AI writes to your own packs only what you stated or a tool returned.</p>
+
+<h3>Privacy</h3>
+<p>BULC MCP runs on this PC and connects only to the BULC app on the same PC (<code>127.0.0.1</code>); it sends no usage data anywhere. <strong>Tool results (including drawing summaries and screenshots) become part of the conversation and travel to the AI provider you chose</strong> (OpenAI, Google, Anthropic …). Your own ontology packs are stored in <code>%APPDATA%\BULC-MCP\ontology</code>.</p>
+
+<h3>Troubleshooting</h3>
+<p>Run Start menu › BULC MCP › <strong>Check connection</strong> first: it shows the self-test, the BULC app connection and the registration in every AI app.</p>
+<ul>
+  <li><strong>No BULC tools in the AI app</strong> — quit the app completely (some keep running in the background) and start it again; if still missing run Start menu › BULC MCP › <strong>Reconnect AI apps</strong>.</li>
+  <li><strong>Installed an AI app later</strong> — run <strong>Reconnect AI apps</strong>; it shows the planned changes and asks first.</li>
+  <li><strong>"Cannot reach the BULC desktop app"</strong> — start BULC; the server finds it automatically.</li>
+  <li><strong>Result says "JSON syntax error"</strong> — that app's configuration file was already broken and was left untouched; repair it (or restore the <code>.bulc-mcp-backup</code> copy) and reconnect.</li>
+  <li><strong>Result says "name in use"</strong> — another server called <code>bulc</code> (an old connection, for example) exists in that app and was left alone. The help section of the result page has two commands to paste into a Command Prompt (cmd): one replaces that entry (the file is backed up first), the other registers BULC MCP next to it as <code>bulc-mcp</code>.</li>
+  <li><strong>Gemini CLI does not start bulc</strong> — trust the current folder.</li>
+  <li><strong>"File in use" when reinstalling</strong> — quit the AI apps that use BULC MCP and try again.</li>
+  <li><strong>A pack from your company</strong> — put the pack folder into a <code>packs</code> folder next to the installer before installing, or ask the AI to import it from its folder.</li>
+</ul>
+
+<h3>Uninstall</h3>
+<p>Windows <strong>Settings › Apps › Installed apps › BULC MCP › Uninstall</strong>, or Start menu › BULC MCP › <strong>Uninstall BULC MCP</strong>. The <code>bulc</code> entries that point to this installation are removed from the AI apps first (other entries stay), then the files. <strong>Your own ontology packs in <code>%APPDATA%\BULC-MCP\ontology</code> are kept</strong>, and so are the <code>*.bulc-mcp-backup</code> files.</p>
+
+<h3>Advanced</h3>
+<ul>
+  <li>Command line: <code>"%LOCALAPPDATA%\Programs\bulc-mcp\runtime\node.exe" "%LOCALAPPDATA%\Programs\bulc-mcp\app\build\server.js" doctor</code> (also <code>setup --dry-run</code>, <code>uninstall</code>, <code>import-pack &lt;folder&gt;</code>, <code>--help</code>).</li>
+  <li>Silent install: <code>/VERYSILENT</code> (all detected apps), <code>/CLIENTS=chatgpt,gemini-cli</code>, <code>/NOCLIENTS</code>.</li>
+  <li>Source and documentation: <a href="https://github.com/Meteor-Simulation/bulc-mcp">github.com/Meteor-Simulation/bulc-mcp</a></li>
+</ul>
+</section>
+</main>
+<script>
+  // copy buttons for the example requests (works offline; falls back to selecting the text)
+  for (const li of document.querySelectorAll("ol.ask li")) {
+    const say = li.querySelector(".say");
+    const b = document.createElement("button");
+    b.className = "copy";
+    b.type = "button";
+    b.textContent = document.documentElement.lang === "ko" && !li.closest("[lang=en]") ? "복사" : "Copy";
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(say.textContent);
+        b.textContent = li.closest("[lang=en]") ? "Copied" : "복사됨";
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents(say);
+        const s = getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      }
+    });
+    li.insertBefore(b, li.firstChild);
+  }
+</script>
+</body>
+</html>

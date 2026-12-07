@@ -1,0 +1,415 @@
+# 20_systems_components.yaml — 설비 방식과 구성품 / system types and components
+# 정의는 NFPC 103 제3조와 「스프링클러헤드의 형식승인 및 제품검사의 기술기준」 제2조 원문(2026-12-07 확인)을 따릅니다.
+# props.bulc_class 는 이 저장소 knowledge/ontology.yaml 의 BULC 클래스(배관망 Nozzle·Pipe·Valve·Riser·WaterSource·PumpSpec, FDS SprinklerDevice 등)를 가리킵니다.
+module: systems_components
+nodes:
+  # ── 설비 방식 / system types ────────────────────────────────────────
+  - id: SYS:Sprinkler
+    class: SystemType
+    label: "스프링클러설비"
+    label_en: "Sprinkler system"
+    aliases: ["스프링클러", "sprinkler system", "자동 스프링클러"]
+    summary: "수원과 가압송수장치에서 배관을 거쳐 헤드로 물을 보내 화재를 제어·진압하는 수계 소화설비입니다. 배관 안의 상태와 개방 방식에 따라 습식·건식·준비작동식·부압식·일제살수식으로 나뉩니다."
+    props: {kinds: ["wet", "dry", "preaction", "vacuum", "deluge"], bulc_class: "PipeNetwork"}
+    source: {title: "NFPC 103 제3조(정의) 23–27호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Water-Source]
+      - [has_component, COMP:Pump]
+      - [has_component, COMP:Riser]
+      - [has_component, COMP:Cross-Main]
+      - [has_component, COMP:Branch-Line]
+      - [has_component, COMP:Sprinkler-Head]
+      - [has_component, COMP:Flow-Detector]
+
+  - id: SYS:Wet
+    class: SystemType
+    label: "습식 스프링클러설비"
+    label_en: "Wet-pipe sprinkler system"
+    aliases: ["습식", "wet pipe", "wet system"]
+    summary: "가압송수장치에서 폐쇄형 헤드까지 배관 안에 항상 물이 가압되어 있다가, 화재의 열로 헤드가 열리면 배관에 유수가 생겨 습식유수검지장치가 작동하는 방식입니다. 지하주차장은 이 방식이 원칙이고, 조기반응형 헤드를 쓰면 습식유수검지장치(또는 부압식)가 필요합니다."
+    props: {cite: "NFPC 103 제3조23호", system: "wet", pipe_contents: "가압수", bulc_operation: "closed heads"}
+    source: {title: "NFPC 103 제3조23호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SYS:Sprinkler]
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Head-Closed]
+      - [has_component, COMP:Alarm-Valve]
+
+  - id: SYS:Dry
+    class: SystemType
+    label: "건식 스프링클러설비"
+    label_en: "Dry-pipe sprinkler system"
+    aliases: ["건식", "dry pipe", "dry system"]
+    summary: "건식유수검지장치 2차 측 배관에 압축공기나 질소를 채우고 폐쇄형 헤드를 단 방식입니다. 헤드가 열려 기체가 빠지면 1차 측 수압으로 건식유수검지장치가 열리므로 물이 헤드에 닿기까지 지연이 생기며, 2차 측 내용적이 2,840 L를 넘으면 시험밸브 개방 후 1분 이내 방사가 요구됩니다(NFTC 103 2.5.12). 창고시설에서는 냉동·냉장창고 등에 건식을 허용합니다(NFPC 609 제7조①1호)."
+    props: {cite: "NFPC 103 제3조26호", system: "dry", pipe_contents: "압축공기·질소"}
+    source: {title: "NFPC 103 제3조26호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SYS:Sprinkler]
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Head-Closed]
+      - [has_component, COMP:Dry-Valve]
+      - [causes, PHEN:ResponseLag]
+      - [mitigates, PHEN:Freezing]
+
+  - id: SYS:Preaction
+    class: SystemType
+    label: "준비작동식 스프링클러설비"
+    label_en: "Pre-action sprinkler system"
+    aliases: ["준비작동식", "pre-action", "preaction"]
+    summary: "준비작동식유수검지장치 1차 측까지는 가압수, 2차 측에서 폐쇄형 헤드까지는 대기압 또는 저압으로 두었다가, 감지기가 작동하면 밸브가 열려 헤드까지 물을 채우고 헤드가 열로 개방되면 방수하는 방식입니다. 감지회로는 원칙적으로 교차회로로 합니다."
+    props: {cite: "NFPC 103 제3조25호", system: "preaction", pipe_contents: "대기압 또는 저압", trigger: "감지기 + 헤드 개방"}
+    source: {title: "NFPC 103 제3조25호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SYS:Sprinkler]
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Head-Closed]
+      - [has_component, COMP:Preaction-Valve]
+      - [has_component, COMP:Fire-Detector]
+
+  - id: SYS:Vacuum
+    class: SystemType
+    label: "부압식 스프링클러설비"
+    label_en: "Vacuum (negative-pressure) sprinkler system"
+    aliases: ["부압식", "vacuum system", "negative pressure system"]
+    summary: "준비작동식유수검지장치 1차 측까지는 정압의 가압수, 2차 측 폐쇄형 헤드까지는 소화수가 부압으로 채워져 있다가, 감지기가 작동하면 정압으로 바뀌어 유수가 생기면 작동하는 방식입니다. 조기반응형 헤드를 설치하는 경우 습식유수검지장치 대신 이 방식을 쓸 수 있습니다(NFTC 103 2.3.1.7)."
+    props: {cite: "NFPC 103 제3조24호", system: "vacuum", pipe_contents: "부압의 소화수"}
+    source: {title: "NFPC 103 제3조24호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SYS:Sprinkler]
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Head-Closed]
+      - [has_component, COMP:Preaction-Valve]
+      - [has_component, COMP:Fire-Detector]
+
+  - id: SYS:Deluge
+    class: SystemType
+    label: "일제살수식 스프링클러설비"
+    label_en: "Deluge sprinkler system"
+    aliases: ["일제살수식", "deluge", "개방형 설비"]
+    summary: "일제개방밸브 1차 측까지는 가압수, 2차 측에서 개방형 헤드까지는 대기압으로 두었다가, 자동감지장치나 수동 기동장치로 밸브가 열리면 방수구역의 모든 헤드에서 동시에 방수하는 방식입니다. 방수구역마다 헤드 50개 이하이며, 무대부 등에 씁니다."
+    props: {cite: "NFPC 103 제3조27호", system: "deluge", pipe_contents: "대기압", trigger: "감지장치 또는 수동 기동", bulc_operation: "zone_deluge"}
+    source: {title: "NFPC 103 제3조27호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SYS:Sprinkler]
+      - [based_on, CL:NFPC103-3]
+      - [has_component, COMP:Head-Open]
+      - [has_component, COMP:Deluge-Valve]
+      - [has_component, COMP:Fire-Detector]
+
+  # ── 헤드 / heads ────────────────────────────────────────────────────
+  - id: COMP:Sprinkler-Head
+    class: Component
+    label: "스프링클러헤드"
+    label_en: "Sprinkler head"
+    aliases: ["헤드", "sprinkler", "head", "노즐"]
+    summary: "화재 시 가압된 물을 내뿜어 분산시킴으로써 소화 기능을 하는 헤드입니다. 감열체 유무(폐쇄형·개방형), 설치 방향(상향식·하향식·측벽형), 감도(표준·특수·조기반응), 용도(화재조기진압용·라지드롭형 등)로 나뉩니다."
+    props: {cite: "스프링클러헤드 형식승인 기준 제2조1호", bulc_class: ["Nozzle", "SprinklerDevice"]}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:SprHead-TA-2]
+
+  - id: COMP:Head-Closed
+    class: Component
+    label: "폐쇄형 스프링클러헤드"
+    label_en: "Closed (automatic) sprinkler head"
+    aliases: ["폐쇄형 헤드", "closed head", "automatic sprinkler"]
+    summary: "평상시 방수구를 막고 있는 감열체가 일정 온도에서 파괴·용융·이탈되어 방수구가 열리는 헤드입니다. 각 헤드가 자기 위치의 열기류로 따로 작동하므로 감열부가 젖거나 기류가 약하면 작동이 늦어질 수 있습니다."
+    props: {cite: "NFPC 103 제3조11호", bulc_nozzle_type: "closed"}
+    source: {title: "NFPC 103 제3조11호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Sprinkler-Head]
+      - [has_component, COMP:Heat-Responsive-Element]
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Head-Open
+    class: Component
+    label: "개방형 스프링클러헤드"
+    label_en: "Open sprinkler head"
+    aliases: ["개방형 헤드", "open head", "deluge head"]
+    summary: "감열체 없이 방수구가 항상 열려 있는 헤드입니다. 일제개방밸브가 열리면 방수구역의 헤드가 동시에 방수하며, 감열부가 없으므로 스키핑의 대상이 아닙니다."
+    props: {cite: "NFPC 103 제3조10호", bulc_nozzle_type: "open"}
+    source: {title: "NFPC 103 제3조10호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Sprinkler-Head]
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Head-Upright
+    class: Component
+    label: "상향식 스프링클러헤드"
+    label_en: "Upright sprinkler head"
+    aliases: ["상향식", "상향형", "upright"]
+    summary: "가지배관 위쪽으로 세워 다는 헤드입니다. 습식·부압식이 아닌 설비(건식·준비작동식 등)에는 상향식을 쓰는 것이 원칙이며, 예외에 '동파 우려가 없는 장소'가 있듯이 헤드 쪽 배관에 고인 물의 동파를 피하려는 규정입니다(NFTC 103 2.7.7.7). 상향식도 반사판에 부딪힌 물은 아래로 살수됩니다."
+    props: {cite: "NFTC 103 2.7.7.7", fds_orientation: "물은 아래로 분사(BULC 지식 SPR-015)"}
+    source: {title: "NFTC 103 2.7.7.7", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+
+  - id: COMP:Head-Pendent
+    class: Component
+    label: "하향식 스프링클러헤드"
+    label_en: "Pendent sprinkler head"
+    aliases: ["하향식", "하향형", "pendent"]
+    summary: "가지배관 아래로 늘어뜨려 다는 헤드입니다. 습식·부압식이 아닌 설비에서는 드라이펜던트 헤드를 쓰거나 동파 우려가 없는 경우 등에만 하향으로 둘 수 있습니다(NFTC 103 2.7.7.7). 하향식 헤드의 접속배관은 원칙적으로 가지배관 상부에서 분기하며, 먹는물 수질의 덮개 있는 저수조에서 급수받으면 측면·하부 분기도 됩니다(2.5.10.3)."
+    props: {cite: "NFTC 103 2.5.10.3"}
+    source: {title: "NFTC 103 2.5.10.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+
+  - id: COMP:Head-Dry-Pendent
+    class: Component
+    label: "건식(드라이펜던트) 스프링클러헤드"
+    label_en: "Dry pendent sprinkler head"
+    aliases: ["드라이펜던트", "건식 헤드", "dry pendent"]
+    summary: "물과 오리피스가 배관으로 분리되어 동파를 막을 수 있는 헤드입니다. 습식·부압식이 아닌 설비에서도 이 헤드를 쓰면 하향으로 설치할 수 있습니다(NFTC 103 2.7.7.7 단서)."
+    props: {cite: "NFPC 103 제3조14호; 형식승인 기준 제2조16호"}
+    source: {title: "NFPC 103 제3조14호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+      - [mitigates, PHEN:Freezing]
+
+  - id: COMP:Head-Sidewall
+    class: Component
+    label: "측벽형 스프링클러헤드"
+    label_en: "Sidewall sprinkler head"
+    aliases: ["측벽형", "sidewall"]
+    summary: "가압된 물을 헤드 축심을 중심으로 한 반원 위에 고르게 뿌리는 헤드입니다. 폭 9 m 이하인 실에 쓸 수 있고, 긴 변의 벽에 일렬로(폭 4.5–9 m이면 양쪽에 나란히꼴로) 3.6 m 이내마다 설치합니다(NFTC 103 2.7.7.8)."
+    props: {cite: "NFPC 103 제3조13호; NFTC 103 2.7.1, 2.7.7.8", spacing_max_m: 3.6, room_width_max_m: 9, both_walls_from_width_m: 4.5}
+    source: {title: "NFTC 103 2.7.7.8", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Sprinkler-Head]
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Head-Standard-Response
+    class: Component
+    label: "표준반응 헤드"
+    label_en: "Standard-response head"
+    aliases: ["표준반응", "표준형 헤드", "standard response"]
+    summary: "반응시간지수(RTI)가 80 초과 350 이하인 헤드입니다((m·s)^0.5). 같은 열기류에서 조기반응 헤드보다 늦게 작동합니다."
+    props: {cite: "형식승인 기준 제13조", rti_min_exclusive: 80, rti_max: 350}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제13조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+
+  - id: COMP:Head-Quick-Response
+    class: Component
+    label: "조기반응형 헤드"
+    label_en: "Quick-response head"
+    aliases: ["조기반응형", "조기반응", "QR", "quick response"]
+    summary: "표준형 헤드보다 기류 온도와 속도에 빠르게 반응하는 헤드로, 반응시간지수(RTI)가 50 이하입니다. 전기차 충전구역, 공동주택·노유자시설의 거실 등에 설치하며, 설치하면 습식유수검지장치 또는 부압식 설비를 써야 합니다."
+    props: {cite: "NFPC 103 제3조12호; 형식승인 기준 제13조", rti_max: 50, head_type: "quick-response"}
+    source: {title: "NFPC 103 제3조12호, 형식승인 기준 제13조", ref: "소방청고시 제2025-25호; 소방청고시 제2026-2호", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+      - [mitigates, PHEN:ResponseLag]
+
+  - id: COMP:Head-ESFR
+    class: Component
+    label: "화재조기진압용 스프링클러헤드(ESFR)"
+    label_en: "Early-suppression fast-response (ESFR) head"
+    aliases: ["화재조기진압용", "ESFR", "조기진압용 헤드"]
+    summary: "높은 장소의 특정 화재위험을 조기에 진화하도록 설계된 헤드입니다. RTI는 표준방향 20–36, 최악의 방향 138 이하이며, 천장 높이 13.7 m 이하인 랙식 창고에 화재조기진압용 설비로 쓸 수 있습니다(NFPC 609 제7조①4호)."
+    props: {cite: "형식승인 기준 제2조15호, 제16조", rti_min: 20, rti_max: 36, rti_worst_max: 138}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제16조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+
+  - id: COMP:Head-Large-Drop
+    class: Component
+    label: "라지드롭형 스프링클러헤드"
+    label_en: "Large-drop sprinkler head"
+    aliases: ["라지드롭", "large drop"]
+    summary: "같은 수압에서 큰 물방울을 내어 화염 전파가 빠르고 발열량이 큰 창고 등의 대형 화재를 진압하는 헤드입니다. 방수상수 K는 0.1 MPa에서 162 ± 8이며, 창고시설에는 이 헤드를 습식으로 설치하는 것이 원칙입니다(NFPC 609)."
+    props: {cite: "형식승인 기준 제2조25호, 제26조", k_nominal: 162, k_tolerance: 8, k_unit: "L/(min·bar^½) (0.1 MPa 기준)"}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제26조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Head-Closed]
+
+  # ── 감열체 / heat-responsive elements ───────────────────────────────
+  - id: COMP:Heat-Responsive-Element
+    class: Component
+    label: "감열체(감열부)"
+    label_en: "Heat-responsive element (link)"
+    aliases: ["감열부", "감열체", "link", "sensing element"]
+    summary: "평상시 방수구를 막고 있다가 열로 일정 온도에 이르면 스스로 파괴·용해되어 이탈함으로써 헤드를 작동시키는 부분입니다. 유리벌브와 퓨지블링크가 있으며, 반응 속도는 RTI로, 작동 온도는 표시온도로 나타냅니다."
+    props: {cite: "형식승인 기준 제2조8호"}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조8호", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+
+  - id: COMP:Glass-Bulb
+    class: Component
+    label: "유리벌브"
+    label_en: "Glass bulb"
+    aliases: ["glass bulb", "벌브"]
+    summary: "유리구 안에 액체 등을 넣어 봉한 감열체입니다. 작동온도시험에서 실제 작동 온도는 표시온도의 95–115 % 범위여야 합니다."
+    props: {cite: "형식승인 기준 제2조10호, 제12조1호", operating_range_pct: "95–115"}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조10호, 제12조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Heat-Responsive-Element]
+
+  - id: COMP:Fusible-Link
+    class: Component
+    label: "퓨지블링크"
+    label_en: "Fusible link"
+    aliases: ["fusible link", "이융성 금속 감열체"]
+    summary: "이융성 금속으로 융착하거나 이융성 물질로 조립한 감열체입니다. 작동온도시험에서 실제 작동 온도는 표시온도의 97–103 % 범위여야 합니다."
+    props: {cite: "형식승인 기준 제2조9호, 제12조1호", operating_range_pct: "97–103"}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조9호, 제12조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Heat-Responsive-Element]
+
+  - id: COMP:Water-Shield
+    class: Component
+    label: "차폐판"
+    label_en: "Water shield (baffle)"
+    aliases: ["차폐판", "water shield", "baffle", "shield plate"]
+    summary: "위쪽 헤드의 방출수가 아래쪽 헤드의 감열부를 적시지 않도록 막는 판입니다. 상부 헤드의 방출수로 감열부가 영향을 받을 우려가 있는 헤드에 설치합니다(NFTC 103 2.7.7.9)."
+    props: {cite: "NFTC 103 2.7.7.9; NFPC 103 제10조⑦5호"}
+    source: {title: "NFTC 103 2.7.7.9", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [mitigates, PHEN:DropletImpingement]
+      - [mitigates, PHEN:LinkCooling]
+
+  # ── 밸브·검지장치 / valves and alarm devices ─────────────────────────
+  - id: COMP:Flow-Detector
+    class: Component
+    label: "유수검지장치"
+    label_en: "Water-flow alarm device"
+    aliases: ["유수검지장치", "알람밸브", "flow detector", "alarm check device"]
+    summary: "유수 현상을 자동으로 검지하여 신호 또는 경보를 내는 장치입니다. 설비 방식에 따라 습식·건식·준비작동식 유수검지장치와 일제개방밸브가 있으며, 폐쇄형 설비는 방호구역마다(바닥면적 3,000 m² 이하) 1개 이상 둡니다."
+    props: {cite: "NFPC 103 제3조15호; NFTC 103 2.3.1", bulc_class: "Valve"}
+    source: {title: "NFPC 103 제3조15호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Alarm-Valve
+    class: Component
+    label: "습식유수검지장치(알람밸브)"
+    label_en: "Wet alarm check valve"
+    aliases: ["습식유수검지장치", "알람밸브", "alarm valve"]
+    summary: "습식 설비(또는 부압식 설비)에 설치하는 유수검지장치입니다. 헤드가 열려 배관에 물이 흐르면 이를 검지해 신호 또는 경보를 냅니다."
+    props: {cite: "NFPC 103 제3조35호", bulc_class: "Valve"}
+    source: {title: "NFPC 103 제3조35호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Flow-Detector]
+
+  - id: COMP:Dry-Valve
+    class: Component
+    label: "건식유수검지장치(건식밸브)"
+    label_en: "Dry-pipe valve"
+    aliases: ["건식유수검지장치", "건식밸브", "dry pipe valve"]
+    summary: "건식 설비에 설치하는 유수검지장치입니다. 2차 측의 압축공기 등이 빠지면 1차 측 수압으로 열립니다. 2차 측 내용적이 2,840 L를 넘으면 시험밸브를 연 뒤 1분 이내에 물이 방사되어야 합니다(NFTC 103 2.5.12)."
+    props: {cite: "NFPC 103 제3조34호", bulc_class: "Valve"}
+    source: {title: "NFPC 103 제3조34호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Flow-Detector]
+
+  - id: COMP:Preaction-Valve
+    class: Component
+    label: "준비작동식유수검지장치(프리액션밸브)"
+    label_en: "Pre-action valve"
+    aliases: ["준비작동식밸브", "프리액션밸브", "pre-action valve"]
+    summary: "준비작동식 설비에 설치하는 유수검지장치로, 담당구역 화재감지기의 동작(원칙적으로 교차회로)이나 수동기동으로 열립니다."
+    props: {cite: "NFPC 103 제3조36호; NFTC 103 2.6.3", bulc_class: "Valve"}
+    source: {title: "NFPC 103 제3조36호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Flow-Detector]
+
+  - id: COMP:Deluge-Valve
+    class: Component
+    label: "일제개방밸브"
+    label_en: "Deluge valve"
+    aliases: ["일제개방밸브", "deluge valve"]
+    summary: "일제살수식 설비에 설치하는 유수검지장치로, 감지기 동작이나 수동기동으로 열려 방수구역의 개방형 헤드 전체에 물을 보냅니다. 방수구역마다 하나씩 둡니다."
+    props: {cite: "NFPC 103 제3조16호; NFTC 103 2.4.1", bulc_class: "Valve"}
+    source: {title: "NFPC 103 제3조16호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Flow-Detector]
+
+  - id: COMP:Fire-Detector
+    class: Component
+    label: "화재감지기"
+    label_en: "Fire detector"
+    aliases: ["감지기", "detector"]
+    summary: "준비작동식·부압식·일제살수식 설비에서 밸브를 여는 신호를 주는 감지기입니다. 준비작동식유수검지장치와 일제개방밸브는 원칙적으로 교차회로방식(인접한 둘 이상의 감지기가 함께 감지할 때 개방)으로 작동합니다."
+    props: {cite: "NFTC 103 2.6.3", bulc_class: ["HeatDetector", "SmokeDetector"]}
+    source: {title: "NFTC 103 2.6.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-6-3]
+
+  - id: COMP:Smoke-Detector-Analog
+    class: Component
+    label: "아날로그방식 연기감지기"
+    label_en: "Analogue smoke detector"
+    aliases: ["아날로그식 감지기", "아날로그 연기감지기", "analog smoke detector"]
+    summary: "아날로그방식의 연기감지기로, 공칭감지농도범위에 적합한 장소에 설치하고 감지기 회로는 전자파 방해를 받지 않게 배선합니다(NFTC 203 2.4.3.14, 2.8.1.2.1). 2026년 3월 1일부터 지하주차장의 전기차 충전구역에는 연기감지기를 이 방식으로 설치해야 합니다(NFPC 203 제7조②)."
+    props: {cite: "NFPC 203 제7조②; NFTC 203 2.4.2.6, 2.4.3.14, 2.8.1.2.1", detector: "smoke", detector_mode: "analog", bulc_class: "SmokeDetector"}
+    source: {title: "NFPC 203 제7조②", ref: "소방청고시 제2025-26호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000269850", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, COMP:Fire-Detector]
+
+  # ── 급수·배관 / supply and piping ───────────────────────────────────
+  - id: COMP:Water-Source
+    class: Component
+    label: "수원"
+    label_en: "Water source (storage)"
+    aliases: ["수원", "저수조", "water tank", "water supply"]
+    summary: "설비가 쓸 소화수를 저장하는 곳입니다. 폐쇄형 설비의 저수량은 기준개수 × 1.6 m³ 이상(수리계산 시 1분당 송수량 × 20 이상), 창고시설의 라지드롭형 설비는 3.2 m³(랙식 9.6 m³) 기준입니다."
+    props: {cite: "NFTC 103 2.1.1; NFPC 609 제7조②", per_head_m3: 1.6, bulc_class: "WaterSource"}
+    source: {title: "NFTC 103 2.1.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-1-1]
+
+  - id: COMP:Pump
+    class: Component
+    label: "가압송수장치(펌프)"
+    label_en: "Fire pump (pressurised water supply)"
+    aliases: ["펌프", "주펌프", "가압송수장치", "fire pump"]
+    summary: "구동장치의 회전·왕복운동으로 소화수를 가압해 급수하는 주된 펌프입니다. 정격토출압력은 헤드 방수압 0.1–1.2 MPa, 송수량은 기준개수 헤드가 0.1 MPa에서 80 L/min 이상 방수하는 양 이상이어야 하고, 체절 140 % 이하·150 % 유량에서 65 % 이상의 성능곡선 조건을 만족해야 합니다."
+    props: {cite: "NFPC 103 제3조38호, 제5조①", bulc_class: "PumpSpec"}
+    source: {title: "NFPC 103 제3조38호, 제5조①", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-5-1]
+
+  - id: COMP:Riser
+    class: Component
+    label: "주배관(입상관)"
+    label_en: "Main and riser"
+    aliases: ["주배관", "입상관", "수직배관", "riser", "feed main"]
+    summary: "가압송수장치나 송수구에 직접 이어져 소화수를 보내는 주된 배관입니다. 층 사이를 수직으로 잇는 부분을 흔히 입상관(riser)이라 하며, BULC 배관망에서는 spr_add_riser 로 수직 배관을 만듭니다."
+    props: {cite: "NFPC 103 제3조19호", bulc_class: "Riser", bulc_rule: "SPR-009"}
+    source: {title: "NFPC 103 제3조19호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Cross-Main
+    class: Component
+    label: "교차배관"
+    label_en: "Cross main"
+    aliases: ["교차배관", "cross main"]
+    summary: "가지배관에 급수하는 배관입니다. 가지배관과 수평으로 또는 그 아래에 설치하고, 최소 구경은 40 mm 이상입니다(NFTC 103 2.5.10.1). 끝에는 40 mm 이상의 청소구를 둡니다."
+    props: {cite: "NFPC 103 제3조18호; NFTC 103 2.5.10.1", pipe_min_mm: 40, bulc_class: "Pipe"}
+    source: {title: "NFTC 103 2.5.10.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Branch-Line
+    class: Component
+    label: "가지배관"
+    label_en: "Branch line"
+    aliases: ["가지배관", "branch line"]
+    summary: "헤드가 설치되는 배관입니다. 교차배관 분기점에서 한쪽 가지배관의 헤드는 8개 이하(격자형 배관을 수리계산한 경우 등 예외)이며, 창고시설의 라지드롭형 설비는 4개 이하입니다. 헤드 사이마다 행거를 두되 3.5 m를 넘으면 3.5 m 이내마다 둡니다."
+    props: {cite: "NFPC 103 제3조17호; NFTC 103 2.5.9.2, 2.5.13.1; NFPC 609 제7조④", heads_per_branch_side_max: 8, warehouse_heads_per_branch_side_max: 4, hanger_spacing_max_m: 3.5, bulc_class: "Pipe"}
+    source: {title: "NFTC 103 2.5.9.2, 2.5.13.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-3]
+
+  - id: COMP:Test-Connection
+    class: Component
+    label: "시험장치(말단 시험배관)"
+    label_en: "Inspector's test connection"
+    aliases: ["시험장치", "시험밸브", "test connection"]
+    summary: "유수검지장치의 작동을 시험하는 장치로, 구경 25 mm 이상의 시험배관 끝에 개폐밸브와 개방형 헤드(또는 같은 방수성능의 오리피스)를 답니다. 지하주차장에서 헤드 작동만으로 열리는 예외 방식을 쓰면 가장 먼 가지배관 끝에 연결해야 합니다."
+    props: {cite: "NFTC 103 2.5.12, 2.5.15", pipe_min_mm: 25}
+    source: {title: "NFTC 103 2.5.12", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, SYS:Sprinkler]

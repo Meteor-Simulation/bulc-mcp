@@ -2,7 +2,7 @@
 
 **BULC MCP** (`@meteor-simulation/bulc-mcp`, Claude Desktop extension "BULC Building Designer")
 
-최종 수정 / Last updated: 2026-10-02
+최종 수정 / Last updated: 2026-12-07
 
 ---
 
@@ -25,7 +25,9 @@
   (`BULC_MCP_ALLOW_REMOTE=1` 로 사용자가 명시적으로 허용한 경우는 예외).
 - 서버가 직접 읽는 파일은 사용자가 경로를 지정한 도면·FDS 덱, 앱이 만든 스크린샷 PNG, 그리고 앱의 발견 파일(사용자 설정 폴더의 `BULC/bridge.json` — 브리지 주소와 토큰)뿐입니다. 이 파일을 다른 곳으로 보내지 않으며, 브리지 토큰은 그 앱의 `127.0.0.1` 주소에만 보냅니다.
 - 앱의 열기·저장·캡처 도구가 쓰는 파일 경로는 AI 가 도구 인자로 정하고, 앱이 경로 정책(절대 경로·확장자·시스템 폴더 거절, 덮어쓰기 확인)으로 검사합니다.
-- 프로젝트 데이터는 BULC 앱이 사용자 PC 에 저장합니다. 이 서버는 따로 저장하지 않습니다.
+- 프로젝트 데이터는 BULC 앱이 사용자 PC 에 저장합니다. 이 서버는 프로젝트 데이터를 따로 저장하지 않습니다.
+- **온톨로지 팩**: 사용자가 AI 와 함께 만든 온톨로지 팩(제품·기준·설계 사례·해석 근거)은 이 PC 의 사용자 설정 폴더(`BULC-MCP/ontology`, Windows `%APPDATA%\BULC-MCP\ontology`)에 YAML 파일로만 저장됩니다. 서버가 다른 곳으로 보내지 않으며, 프로그램을 제거해도 지우지 않습니다. 팩의 내용은 AI 가 조회할 때 도구 결과로 대화에 들어갑니다(아래 참조).
+- **AI 앱 등록(`bulc-mcp setup`, Windows 설치 프로그램)**: 이 PC 에 설치된 AI 앱의 설정 파일(Claude Desktop, Claude Code, ChatGPT 데스크톱·Codex, Gemini CLI, Antigravity, Cursor, VS Code)에 이 서버를 시작하는 항목 하나를 넣거나 지웁니다. 바꾸기 전에 같은 폴더에 `<파일>.bulc-mcp-backup` 을 남기고, 파일의 다른 내용을 어디에도 보내지 않습니다. 설치 프로그램은 설치할 때 인터넷에 연결하지 않습니다.
 
 ### AI 공급자에게 전달되는 정보 (중요)
 
@@ -69,7 +71,14 @@ GitHub 이슈(공개) 또는 GitHub 의 비공개 취약점 신고(보안 문제
   bridge token is sent only to that app's `127.0.0.1` address.
 - File paths used by the app's open / save / capture tools are chosen by the AI as tool arguments and checked by the app's path
   policy (absolute paths only, extension checks, system folders refused, overwrite confirmation).
-- Project data is stored by the BULC app on your computer; this server stores nothing.
+- Project data is stored by the BULC app on your computer; this server stores no project data.
+- **Ontology packs**: packs you build with the AI (products, criteria, design cases, simulation evidence) are stored only as YAML
+  files in your user config folder (`BULC-MCP/ontology`, on Windows `%APPDATA%\BULC-MCP\ontology`). The server sends them nowhere
+  and the uninstaller keeps them. Pack content enters the conversation as tool results when the AI queries it (see below).
+- **Registering in AI apps (`bulc-mcp setup`, the Windows installer)**: it adds or removes one entry that starts this server in the
+  configuration files of the AI apps installed on this PC (Claude Desktop, Claude Code, ChatGPT desktop / Codex, Gemini CLI,
+  Antigravity, Cursor, VS Code). Each file is first backed up next to it as `<file>.bulc-mcp-backup`; nothing else in those files is
+  sent anywhere. The installer does not connect to the internet during installation.
 
 ### What reaches your AI provider (important)
 

@@ -1,0 +1,243 @@
+# 31_spaces.yaml — 공간 유형과 설치 조건 / space types and installation conditions
+# 계층: is_a(종류), located_in(어디에 있는가). "지하주차장의 전기차 충전구역" 같은 질의는
+# SPACE:EV-Charging-Zone-UG → (is_a) SPACE:EV-Charging-Zone, (located_in) SPACE:Underground-Carpark 로 올라가며 규칙을 모읍니다.
+# 모든 공간 유형은 SPACE:Sprinklered-Space(일반)의 하위이며, 공간 종류와 관계없는 공통 규칙(60 cm 살수 공간, 부착면 30 cm 등)은 그 노드에 붙어 있습니다.
+# 구조 조건(내화구조·그 밖의 구조)과 장애물 천장부(SPACE:Obstructed-Ceiling, 그 아래의 보·덕트·배관 조건)는 특정 공간 아래에 두지 않았습니다.
+# 지하주차장과 창고 어느 쪽에도 생기므로, 해당하면 질의에 함께 주십시오(예: SPACE:Underground-Carpark + SPACE:Obstructed-Ceiling).
+# 수평거리(coverage) 검토에는 구조 조건(COND:Fire-Resistive / COND:Other-Structure / COND:Special-Combustibles)이나
+# 한계를 정하는 공간 유형(전기차 충전구역 2.1 m, 무대부 1.7 m)이 필요합니다. 지하주차장·창고만 주면 수평거리 규칙이 없어 검토 대상(REVIEW)이 됩니다.
+module: spaces
+nodes:
+  # ── 공간 유형 / space types ─────────────────────────────────────────
+  - id: SPACE:Sprinklered-Space
+    class: SpaceType
+    label: "스프링클러 설치 공간(일반)"
+    label_en: "Sprinklered space (general)"
+    aliases: ["일반 공간", "모든 공간", "스프링클러 설치 장소", "general space", "any sprinklered space"]
+    summary: "스프링클러헤드를 설치하는 모든 공간의 상위 유형입니다. 헤드 주위 살수 공간, 부착면 거리, 살수 장애물, 표시온도, 해석 모델링처럼 공간 종류와 관계없이 지키는 규칙을 이 노드에 연결했으므로, 하위 공간 유형을 질의하면 이 규칙이 함께 나옵니다. 수평거리는 구조 조건(COND:Fire-Resistive, COND:Other-Structure)과 공간 유형에 따라 달라지므로 여기에 두지 않았습니다."
+    source: {title: "공간 구분(이 팩의 분류)", ref: "공통 규칙의 근거는 각 규칙 노드의 조항을 따름", retrieved: "2026-12-07", status: verify-recommended}
+    rel:
+      - [based_on, CL:NFTC103-2-7-7]
+
+  - id: SPACE:Underground-Carpark
+    class: SpaceType
+    label: "지하주차장"
+    label_en: "Underground car park"
+    aliases: ["지하주차장", "지하 주차장", "underground parking", "basement car park"]
+    summary: "지하층에 있는 주차장입니다. 스프링클러설비는 습식으로 하는 것이 원칙이며(NFPC 103 제8조⑮, 2026.3.1 시행, 경과조치 NFTC 103 1.5), 기둥·보·덕트·배관이 많아 살수 장애와 헤드 주위 공간 확보를 함께 검토해야 합니다. 수평거리는 구조(내화구조 2.3 m, 그 밖 2.1 m)로 정해지므로 구조 조건을 함께 주십시오. 전기차 충전구역이 있으면 그 구역의 추가 기준이 적용됩니다."
+    props: {required_system: "wet"}
+    source: {title: "NFPC 103 제8조⑮; NFTC 103 2.5.15", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Sprinklered-Space]
+      - [based_on, CL:NFPC103-8-15]
+
+  - id: SPACE:Parking-Bay
+    class: SpaceType
+    label: "주차구획"
+    label_en: "Parking bay"
+    aliases: ["주차구획", "주차면", "parking space", "parking bay"]
+    summary: "차량 한 대를 세우는 구획입니다. 이웃 구획과의 간격이 좁아 한 차량의 화재가 옆 차량으로 번지기 쉬우므로, 헤드 배치는 구획과 통로를 함께 덮도록 검토합니다. 구획 치수는 주차장 관련 법령과 설계 도면을 따르십시오."
+    source: {title: "공간 구분(일반 지식)", ref: "주차구획 치수는 관련 법령·도면 확인", retrieved: "2026-12-07", status: verify-recommended}
+    rel:
+      - [located_in, SPACE:Underground-Carpark]
+
+  - id: SPACE:EV-Charging-Zone
+    class: SpaceType
+    label: "전기차 충전구역"
+    label_en: "EV charging zone"
+    aliases: ["전기차 충전구역", "전기자동차 충전구역", "EV 충전구역", "EV charging area"]
+    summary: "전기자동차 충전시설이 있는 주차 구역입니다. 2026년 3월 1일부터 조기반응형 헤드를 설치해야 하고(NFPC 103 제10조⑤4호), 내화구조여도 수평거리 2.3 m 완화를 받지 못해 2.1 m 이하로 배치합니다(제10조③2호). 그 전에 건축허가 등을 신청·신고하거나 착공신고를 한 대상은 종전 기준을 따릅니다(NFTC 103 1.5). 지하주차장에 있으면 아날로그방식 연기감지기도 필요합니다."
+    props: {head_type: "quick-response", limit_m: 2.1, fire_resistive_relaxation: false}
+    source: {title: "NFPC 103 제10조③·⑤", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Sprinklered-Space]
+      - [based_on, CL:NFPC103-10-5-4]
+      - [based_on, CL:NFPC103-10-3]
+
+  - id: SPACE:EV-Charging-Zone-UG
+    class: SpaceType
+    label: "지하주차장의 전기차 충전구역"
+    label_en: "EV charging zone in an underground car park"
+    aliases: ["지하 전기차 충전구역", "지하주차장 전기차 충전구역", "underground EV charging zone"]
+    summary: "지하주차장 안의 전기차 충전구역입니다. 지하주차장의 습식 설비 기준과 전기차 충전구역의 조기반응형 헤드·수평거리 2.1 m 기준이 함께 적용되며, 연기감지기를 아날로그방식으로 설치해야 합니다(NFPC 203 제7조②)."
+    source: {title: "NFPC 203 제7조②; NFPC 103 제8조⑮·제10조", ref: "소방청고시 제2025-26호; 소방청고시 제2025-25호", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000269850", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:EV-Charging-Zone]
+      - [located_in, SPACE:Underground-Carpark]
+
+  - id: SPACE:Obstructed-Ceiling
+    class: SpaceType
+    label: "장애물이 많은 천장부"
+    label_en: "Obstructed ceiling"
+    aliases: ["장애물 천장", "덕트·배관이 많은 천장", "obstructed construction"]
+    summary: "보·덕트·배관·행거·조명기구가 헤드 주변을 가리는 천장부입니다. 장애물 아래 헤드 설치 또는 폭 3배 이격(NFTC 103 2.7.7.3), 폭 1.2 m 초과 덕트 아래 헤드(2.7.1), 보와의 거리 표(2.7.8)를 함께 검토합니다."
+    source: {title: "NFTC 103 2.7.1, 2.7.7.3, 2.7.8", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Sprinklered-Space]
+      - [based_on, CL:NFTC103-2-7-7-3]
+
+  - id: SPACE:Warehouse
+    class: SpaceType
+    label: "창고시설"
+    label_en: "Warehouse"
+    aliases: ["창고", "창고시설", "warehouse", "storage"]
+    summary: "물품을 저장하는 창고시설입니다. 2024년 1월 1일부터 NFPC 609가 적용되어 라지드롭형 헤드를 습식으로 설치하는 것이 원칙이고(냉동·냉장창고 등은 건식 가능), 헤드당 송수량은 0.1 MPa에서 160 L/min 이상, 한쪽 가지배관 헤드는 4개 이하입니다. 수평거리는 특수가연물 창고 1.7 m, 그 외 2.1 m(내화구조 2.3 m)이므로(RULE:WH-COV) 배치 검토에는 해당 조건(COND:Special-Combustibles / COND:Other-Structure / COND:Fire-Resistive)을 함께 주십시오. NFPC 609에 없는 사항은 NFPC 103 등 개별 기준을 따릅니다(제4조)."
+    props: {head: "large-drop", required_system: "wet", q_head_Lmin: 160}
+    source: {title: "NFPC 609 제4조, 제7조", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Sprinklered-Space]
+      - [based_on, CL:NFPC609-7-1]
+
+  - id: SPACE:Rack-Warehouse
+    class: SpaceType
+    label: "랙식 창고"
+    label_en: "Rack-storage warehouse"
+    aliases: ["랙식 창고", "랙 창고", "rack storage"]
+    summary: "랙에 물품을 쌓아 저장하는 창고입니다. 창고시설 기준에 더해 랙 높이 3 m 이하마다 라지드롭형 헤드를 두고(송기공간 15 cm 이상이면 송기공간에 설치 가능), 수원은 헤드당 9.6 m³이며, 천장 높이 13.7 m 이하이면 화재조기진압용 설비로 할 수 있습니다."
+    props: {rack_tier_interval_max_m: 3, rack_per_head_m3: 9.6, esfr_ceiling_max_m: 13.7}
+    source: {title: "NFPC 609 제7조①②", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Warehouse]
+
+  - id: SPACE:Stage
+    class: SpaceType
+    label: "무대부"
+    label_en: "Stage area"
+    aliases: ["무대부", "무대", "stage"]
+    summary: "공연장 등의 무대 부분입니다. 수평거리는 1.7 m 이하이고(NFPC 103 제10조③1호), 영 별표 4에 해당하는 무대부에는 개방형 헤드를 설치해야 하므로 일제살수식 설비의 방수구역 기준(헤드 50개 이하)이 함께 적용됩니다."
+    props: {limit_m: 1.7, head: "open"}
+    source: {title: "NFPC 103 제10조③1호·④", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [is_a, SPACE:Sprinklered-Space]
+      - [based_on, CL:NFPC103-10-3]
+      - [requires, COMP:Head-Open]
+
+  # ── 설치 조건 / installation conditions ────────────────────────────
+  - id: COND:Fire-Resistive
+    class: InstallCondition
+    label: "내화구조 특정소방대상물"
+    label_en: "Fire-resistive construction"
+    aliases: ["내화구조", "fire-resistive", "noncombustible construction"]
+    summary: "내화구조로 된 특정소방대상물입니다. 헤드까지의 수평거리를 2.3 m 이하로 완화할 수 있지만, 전기차 충전구역은 이 완화에서 제외됩니다(NFPC 103 제10조③2호). 내화구조 창고의 라지드롭형 헤드도 2.3 m 이하입니다(NFPC 609 제7조⑤1호)."
+    props: {limit_m: 2.3, excluded: "전기차 충전구역"}
+    source: {title: "NFPC 103 제10조③2호; NFPC 609 제7조⑤1호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-10-3]
+
+  - id: COND:Other-Structure
+    class: InstallCondition
+    label: "내화구조가 아닌 구조(일반)"
+    label_en: "Other (non-fire-resistive) construction"
+    aliases: ["일반 구조", "기타 구조", "그 밖의 구조"]
+    summary: "내화구조 완화나 무대부·특수가연물 강화에 해당하지 않는 일반적인 경우로, 헤드까지의 수평거리는 2.1 m 이하입니다(NFPC 103 제10조③ 본문; 창고는 특수가연물 창고도 내화구조도 아닌 경우, NFPC 609 제7조⑤1호)."
+    props: {limit_m: 2.1}
+    source: {title: "NFPC 103 제10조③; NFPC 609 제7조⑤1호", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-10-3]
+
+  - id: COND:Special-Combustibles
+    class: InstallCondition
+    label: "특수가연물 저장·취급 장소"
+    label_en: "Storage or handling of special combustibles"
+    aliases: ["특수가연물", "special combustibles"]
+    summary: "「화재의 예방 및 안전관리에 관한 법률 시행령」 별표 2의 특수가연물을 저장하거나 취급하는 장소로, 헤드까지의 수평거리는 1.7 m 이하입니다. 창고시설이면 NFPC 609 제7조⑤에 따라 같은 1.7 m가 적용됩니다."
+    props: {limit_m: 1.7}
+    source: {title: "NFPC 103 제10조③1호; NFPC 609 제7조⑤", ref: "소방청고시 제2025-25호; 소방청고시 제2023-39호", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFPC103-10-3]
+
+  - id: COND:Column-Adjacent
+    class: InstallCondition
+    label: "기둥 인접 헤드"
+    label_en: "Head next to a column"
+    aliases: ["기둥 인접", "기둥 옆 헤드", "column"]
+    summary: "기둥 가까이에 놓이는 헤드입니다. 헤드 주위 반경 60 cm 이상의 살수 공간을 확보해야 하므로(NFTC 103 2.7.7.1), 기둥과 60 cm 이상 떨어지도록 헤드 열을 옮기거나 배치를 바꿉니다."
+    props: {clear_radius_m: 0.6}
+    source: {title: "NFTC 103 2.7.7.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Sprinklered-Space]
+
+  - id: COND:Wall-Adjacent
+    class: InstallCondition
+    label: "벽 인접 헤드"
+    label_en: "Head next to a wall"
+    aliases: ["벽 인접", "벽 옆 헤드", "wall"]
+    summary: "벽 가까이에 놓이는 헤드입니다. 벽과 헤드 사이의 공간은 10 cm 이상이어야 합니다(NFTC 103 2.7.7.1 단서). 벽 쪽 구역도 수평거리 기준으로 덮여야 합니다."
+    props: {wall_clear_m: 0.1}
+    source: {title: "NFTC 103 2.7.7.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Sprinklered-Space]
+
+  - id: COND:Beam-Adjacent
+    class: InstallCondition
+    label: "보 인접 헤드"
+    label_en: "Head next to a beam"
+    aliases: ["보 인접", "beam"]
+    summary: "보와 가장 가까운 헤드입니다. 반사판 중심과 보의 수평거리에 따라 반사판과 보 하단의 수직거리를 정하고(NFTC 103 표 2.7.8), 깊은 보(천장에서 보 하단까지 55 cm 초과)에서는 조건부로 부착면 거리를 55 cm까지 둘 수 있습니다."
+    props: {deep_beam_attach_max_m: 0.55}
+    source: {title: "NFTC 103 2.7.8", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Obstructed-Ceiling]
+
+  - id: COND:Duct-Below
+    class: InstallCondition
+    label: "덕트·선반 하부"
+    label_en: "Below a duct or shelf"
+    aliases: ["덕트 하부", "선반 하부", "duct below", "below duct"]
+    summary: "덕트나 선반 아래 공간입니다. 폭이 1.2 m를 넘는 덕트·선반은 헤드 설치 부분이 되므로 그 아래에 헤드를 두어야 합니다(NFTC 103 2.7.1). 덕트 위아래로 헤드가 겹치면 아래 헤드에 차폐판을 검토합니다."
+    props: {width_limit_m: 1.2}
+    source: {title: "NFTC 103 2.7.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Obstructed-Ceiling]
+
+  - id: COND:Pipe-Obstruction
+    class: InstallCondition
+    label: "배관·행거·조명기구 장애물"
+    label_en: "Pipes, hangers or luminaires obstructing the spray"
+    aliases: ["배관 장애물", "조명기구", "행거", "pipe obstruction"]
+    summary: "배관·행거·조명기구처럼 살수를 방해하는 물체가 헤드 근처에 있는 경우입니다. 그 아래에 헤드를 설치하거나, 헤드와 장애물을 장애물 폭의 3배 이상 떼어야 합니다(NFTC 103 2.7.7.3)."
+    props: {spacing_factor: 3}
+    source: {title: "NFTC 103 2.7.7.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Obstructed-Ceiling]
+
+  - id: COND:Rack-Tier
+    class: InstallCondition
+    label: "랙 단(인랙 헤드 위치)"
+    label_en: "Rack tier (in-rack head position)"
+    aliases: ["랙 단", "인랙", "in-rack", "rack tier"]
+    summary: "랙식 창고의 각 단 사이 공간입니다. 랙 높이 3 m 이하마다 라지드롭형 헤드를 두며, 수평거리 15 cm 이상의 송기공간이 있으면 송기공간에 둘 수 있습니다(NFPC 609 제7조①2호). 위 단 헤드의 물이 아래 단 헤드를 적실 수 있으면 차폐판을 둡니다."
+    props: {rack_tier_interval_max_m: 3, flue_space_min_m: 0.15}
+    source: {title: "NFPC 609 제7조①2호", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [located_in, SPACE:Rack-Warehouse]
+
+  - id: COND:Stacked-Heads
+    class: InstallCondition
+    label: "위아래로 겹친 헤드"
+    label_en: "Heads installed one above another"
+    aliases: ["상하 헤드", "적층 헤드", "stacked heads"]
+    summary: "반자 위·아래, 덕트 위·아래, 랙 단처럼 헤드가 위아래로 놓여 위 헤드의 방출수가 아래 헤드 감열부에 닿을 수 있는 배치입니다. 아래 헤드에는 유효한 차폐판을 설치해야 합니다(NFTC 103 2.7.7.9)."
+    source: {title: "NFTC 103 2.7.7.9", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-7-7-9]
+
+  - id: COND:Water-Supply
+    class: InstallCondition
+    label: "급수 조건(수원·펌프)"
+    label_en: "Water supply conditions (storage and pump)"
+    aliases: ["급수", "수원", "펌프", "water supply"]
+    summary: "설비가 받는 물의 양과 압력 조건입니다. 수원 저수량(기준개수 × 1.6 m³), 펌프 송수량(기준개수 × 80 L/min), 헤드 방수압 0.1–1.2 MPa, 펌프 성능곡선, 배관 유속을 함께 검토합니다."
+    source: {title: "NFTC 103 2.1.1, 2.2.1, 2.5.3.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-1-1]
+
+  - id: COND:Freezing-Risk
+    class: InstallCondition
+    label: "동파 우려 장소"
+    label_en: "Place exposed to freezing"
+    aliases: ["동파 우려", "난방하지 않는 장소", "freezing risk", "unheated"]
+    summary: "난방하지 않아 배관 안의 물이 얼 우려가 있는 장소입니다. 배관에 물을 채우지 않는 건식·준비작동식 설비를 쓰는 경우가 많고, 습식·부압식 외의 설비에는 상향식 헤드(또는 드라이펜던트 헤드)를 둡니다(NFTC 103 2.7.7.7). 지하주차장은 이 경우에도 습식 원칙과 그 예외 조건을 먼저 확인해야 합니다."
+    source: {title: "NFTC 103 2.7.7.7, 2.5.15", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-7-7-7]

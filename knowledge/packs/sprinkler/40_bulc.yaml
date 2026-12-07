@@ -1,0 +1,291 @@
+# 40_bulc.yaml — BULC 연결: 제품, 성능 지표·판정 기준, 해석·수리계산 규칙 / BULC side: product, metrics, criteria, modelling rules
+# BULC 쪽 규칙은 이 저장소의 knowledge/rules.yaml(SPR-0xx, DEVC-0xx, GEN-0xx)과 플레이북 04 를 따릅니다.
+# FDS 입력·모델에 관한 사실은 FDS 6.10.1 공식 저장소의 문서와 소스 코드(Source/read.f90)로 확인했습니다(status: verified).
+# 문서와 소스가 다르면 소스(실제 동작)를 따릅니다. BULC 의 작업 방식은 company-material 입니다.
+module: bulc
+nodes:
+  # ── 제품·기관 / product and organisation ────────────────────────────
+  - id: ORG:MeteorSimulation
+    class: Organization
+    label: "Meteor Simulation"
+    label_en: "Meteor Simulation Inc."
+    aliases: ["메테오 시뮬레이션", "Meteor Simulation"]
+    summary: "BULC 데스크톱 앱과 이 MCP 서버, 이 온톨로지 팩을 만드는 회사입니다."
+    source: {title: "BULC MCP 저장소", ref: "README.md, knowledge/packs/sprinkler/00_meta.yaml (owner)", url: "https://github.com/Meteor-Simulation/bulc-mcp", retrieved: "2026-12-07", status: company-material}
+
+  - id: PROD:BULC
+    class: Product
+    label: "BULC"
+    label_en: "BULC fire simulation desktop app"
+    aliases: ["BULC", "BUL:C"]
+    summary: "FDS 6.10.1 기반의 GPU 화재 시뮬레이터와 2D/3D 건물 편집기를 갖춘 데스크톱 앱으로, 스프링클러·물분무 배관망 수리계산·펌프 사양·설계 검토와 FDS 헤드 반영(spr_*)을 함께 제공합니다. 이 MCP 서버는 앱의 도구를 AI 클라이언트에 노출합니다."
+    props: {fds_version: "6.10.1", tool_prefix_sprinkler: "spr_", bulc_rules: ["SPR-001…055", "DEVC-001…009"]}
+    source: {title: "BULC MCP 저장소 README", ref: "README.md — 무엇인가", url: "https://github.com/Meteor-Simulation/bulc-mcp", retrieved: "2026-12-07", status: company-material}
+    rel:
+      - [produced_by, ORG:MeteorSimulation]
+      - {type: based_on, target: PROD:FDS, note: "FDS 6.10.1 입력 형식과 모델 기반"}
+
+  - id: PROD:FDS
+    class: Product
+    label: "FDS(Fire Dynamics Simulator) 6.10.1"
+    label_en: "Fire Dynamics Simulator (FDS) 6.10.1"
+    aliases: ["FDS", "Fire Dynamics Simulator"]
+    summary: "NIST가 개발·배포하는 화재 유동 시뮬레이터입니다. 스프링클러는 PROP(QUANTITY='SPRINKLER LINK TEMPERATURE')과 DEVC로 정의하고, 감열부 작동을 RTI·C-factor·물방울 냉각 항이 있는 감열부 방정식으로 계산하며, 물방울을 입자로 추적합니다."
+    props: {version: "6.10.1"}
+    source: {title: "FDS User Guide / Technical Reference Guide (FDS 6.10.1)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/tree/FDS-6.10.1", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NIST]
+      - [based_on, PAPER:FDS-LinkModel]
+
+  # ── 성능 지표 / metrics ────────────────────────────────────────────
+  - id: MET:Activation-Time
+    class: Metric
+    label: "헤드 작동 시각"
+    label_en: "Head activation time"
+    aliases: ["작동 시각", "activation time"]
+    summary: "해석에서 각 헤드의 감열부가 작동 온도에 이른 시각(s)입니다. 헤드별 작동 순서와 간격으로 순차 작동과 스키핑 여부를 판단하며, 판정 시간과 T_END는 예상 작동 시각 이후까지 덮어야 합니다."
+    props: {unit: "s", fds_output: "DEVC 작동 기록(_devc.csv), 헤드 위치 TEMPERATURE 장치", bulc_rules: ["FIRE-005", "TRB-004"]}
+    source: {title: "FDS User Guide — Sprinklers, Devices", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [measures, PHEN:SequentialActivation]
+      - [measures, PHEN:ResponseLag]
+      - [produced_by, PROD:BULC]
+
+  - id: MET:Opened-Heads
+    class: Metric
+    label: "작동 헤드 수"
+    label_en: "Number of actuated sprinklers"
+    aliases: ["작동 헤드 수", "ACTUATED SPRINKLERS", "opened heads"]
+    summary: "시간에 따라 열린 헤드의 수입니다. FDS·BULC에서는 DEVC 수량 'ACTUATED SPRINKLERS'로 기록하며, 설계 기준개수·동시 방수 유량 가정과 비교합니다."
+    props: {unit: "개", fds_quantity: "ACTUATED SPRINKLERS", bulc_tool: "add_device"}
+    source: {title: "FDS User Guide — output quantities (ACTUATED SPRINKLERS)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [measures, PHEN:SequentialActivation]
+      - [measures, PHEN:Skipping]
+      - [produced_by, PROD:BULC]
+
+  - id: MET:Link-Temperature
+    class: Metric
+    label: "감열부 온도"
+    label_en: "Sprinkler link temperature"
+    aliases: ["감열부 온도", "SPRINKLER LINK TEMPERATURE", "link temperature"]
+    summary: "감열부 방정식으로 계산한 감열부 온도(°C)입니다. 작동 온도에 못 미친 헤드의 여유, 물방울 냉각으로 온도가 떨어진 헤드를 확인하는 데 씁니다."
+    props: {unit: "°C", fds_quantity: "SPRINKLER LINK TEMPERATURE"}
+    source: {title: "FDS User Guide — output quantities (SPRINKLER LINK TEMPERATURE)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [measures, PHEN:LinkCooling]
+      - [measures, COMP:Heat-Responsive-Element]
+      - [produced_by, PROD:BULC]
+
+  - id: MET:Head-Pressure
+    class: Metric
+    label: "헤드 방수압"
+    label_en: "Head discharge pressure"
+    aliases: ["방수압 결과", "nozzle pressure"]
+    summary: "수리계산에서 각 헤드 선단의 방수압(MPa)입니다. 가장 불리한 기준개수 헤드의 최소값과 전체 헤드의 최대값을 0.1–1.2 MPa 범위와 대조합니다."
+    props: {unit: "MPa", bulc_tool: "spr_get_results"}
+    source: {title: "NFTC 103 2.2.1.10", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [measures, COMP:Sprinkler-Head]
+      - [judged_by, CRIT:Pressure-Range]
+      - [produced_by, PROD:BULC]
+
+  - id: MET:Head-Flow
+    class: Metric
+    label: "헤드 방수량"
+    label_en: "Head discharge flow"
+    aliases: ["방수량 결과", "nozzle flow"]
+    summary: "수리계산에서 각 헤드의 방수량(L/min)입니다. 기준개수 헤드가 0.1 MPa에서 80 L/min 이상을 내는지, 동시 방수 유량이 급수 능력 안에 드는지 확인합니다."
+    props: {unit: "L/min", bulc_tool: "spr_get_results"}
+    source: {title: "NFTC 103 2.2.1.11", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [measures, COMP:Sprinkler-Head]
+      - [judged_by, CRIT:Flow-80]
+      - [produced_by, PROD:BULC]
+
+  # ── 판정 기준 / criteria ───────────────────────────────────────────
+  - id: CRIT:Flow-80
+    class: Criterion
+    label: "헤드 방수량 80 L/min 이상(0.1 MPa)"
+    label_en: "Head discharge at least 80 L/min at 0.1 MPa"
+    summary: "기준개수의 각 헤드가 방수압 0.1 MPa에서 80 L/min 이상을 방수해야 합니다."
+    props: {rule: "헤드 방수량 ≥ 80 L/min (0.1 MPa)", value_Lmin: 80, at_p_MPa: 0.1}
+    source: {title: "NFTC 103 2.2.1.11", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-2-1]
+      - [based_on, RULE:FLOW-HEAD-80]
+
+  - id: CRIT:Pressure-Range
+    class: Criterion
+    label: "방수압 0.1–1.2 MPa"
+    label_en: "Discharge pressure 0.1–1.2 MPa"
+    summary: "헤드 선단 방수압은 0.1 MPa 이상 1.2 MPa 이하여야 합니다."
+    props: {rule: "0.1 MPa ≤ 방수압 ≤ 1.2 MPa", min_MPa: 0.1, max_MPa: 1.2}
+    source: {title: "NFTC 103 2.2.1.10", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, CL:NFTC103-2-2-1]
+      - [based_on, RULE:FLOW-HEAD-80]
+
+  # ── 해석·수리계산 규칙 / modelling and hydraulic rules ───────────────
+  - id: RULE:SIM-VERIFY
+    class: DesignRule
+    label: "규칙 검토 뒤 BULC 해석으로 확인하고 채택"
+    label_en: "Accept a layout only after a BULC run"
+    summary: "기준 규칙 검토를 통과한 배치도 BULC 해석으로 헤드 작동 시각·작동 헤드 수·목표 지표를 확인한 뒤 채택합니다. 실행하지 않은 해석 결과를 보고하지 않습니다."
+    props:
+      statement: "규칙 검토(bulc_onto_check_layout, spr_design_review)를 통과한 배치는 BULC 해석을 실행해 헤드 작동 시각과 작동 헤드 수, 프로젝트 판정 지표를 확인한 뒤 채택한다. T_END 는 예상 작동 시각과 판정 시간을 덮도록 하고, 실행하지 않은 결과를 말하지 않는다."
+      params: {}
+      severity: warning
+      check: null
+      bulc_tools: [sim_preflight, sim_start, sim_status, get_simulation_metrics, fire_results_summary]
+      bulc_rules: [GEN-010, FIRE-005, TRB-004]
+    source: {title: "BULC 지식 팩 GEN-010, FIRE-005; 플레이북 04", ref: "knowledge/rules.yaml; knowledge/playbooks/04-sprinkler-design-fds-activation.md", retrieved: "2026-12-07", status: company-material}
+    rel:
+      - [based_on, PROD:BULC]
+      - [based_on, PAPER:FDS-LinkModel]
+      - [requires, RULE:SIM-TAG]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, SPACE:Rack-Warehouse]
+      - [applies_to, SPACE:Sprinklered-Space]
+
+  - id: RULE:SIM-TAG
+    class: DesignRule
+    label: "해석 결과에 가정 조건 표기"
+    label_en: "State the assumptions with every simulation result"
+    summary: "해석 결과를 보이는 화면과 문서에는 헤드 데이터(RTI·표시온도·K·방수압), 화원 조건(처방 HRR 곡선 여부), 격자, T_END, 엔진을 함께 적고, 해석값·실험값·자료값을 구분해 표기합니다."
+    props:
+      statement: "해석 결과에는 가정 조건(헤드 RTI·표시온도·K·방수압, 화원 HRR 곡선과 처방 여부, 격자, T_END, 해석 엔진)을 붙이고, 출처가 다른 값(해석·실험·제조사 자료)을 섞어 쓰지 않는다. 근거 없는 설계값은 가정으로 표시한다."
+      params: {}
+      severity: info
+      check: null
+      bulc_tools: [fire_results_summary, capture_view]
+      bulc_rules: [GEN-011, SIM-001]
+    source: {title: "BULC 지식 팩 GEN-011, SIM-001", ref: "knowledge/rules.yaml", retrieved: "2026-12-07", status: company-material}
+    rel:
+      - [based_on, PROD:BULC]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, SPACE:Rack-Warehouse]
+      - [applies_to, SPACE:Sprinklered-Space]
+
+  - id: RULE:FDS-LINK-PARAMS
+    class: DesignRule
+    label: "FDS 헤드 PROP에 제품 값 명시(RTI·C·작동온도·유량)"
+    label_en: "Give product values on the FDS sprinkler PROP"
+    summary: "FDS 헤드 PROP에는 제품 사양의 RTI, C_FACTOR, ACTIVATION_TEMPERATURE와 유량(K_FACTOR·OPERATING_PRESSURE 또는 FLOW_RATE)을 넣습니다. RTI(기본 100)와 C_FACTOR(기본 0)는 생략하면 기본값이 쓰여 제품과 다른 작동 시각이 나올 수 있습니다. ACTIVATION_TEMPERATURE는 사용자 안내서 본문이 74 °C로 적지만 FDS 6.10.1에는 쓸 수 있는 기본값이 없어, 생략하면 ERROR(934)로 실행이 멈춥니다."
+    props:
+      statement: "FDS·BULC 헤드 PROP 에 RTI, C_FACTOR, ACTIVATION_TEMPERATURE, K_FACTOR 와 OPERATING_PRESSURE(bar) 또는 FLOW_RATE 를 제품 사양과 수리계산 결과로 명시한다. ACTIVATION_TEMPERATURE 가 없으면 FDS 6.10.1 은 ERROR(934)로 실행을 멈춘다(read.f90). 배관망 헤드는 spr_apply_to_fds 로 반영한다."
+      params: {default_rti: 100, default_c_factor: 0, activation_temperature_required: true}
+      severity: error
+      check: null
+      bulc_tools: [spr_apply_to_fds, spr_update_sprinkler_head, add_sprinkler, update_prop, preview_fds]
+      bulc_rules: [DEVC-009, SPR-020, GEN-011]
+    source: {title: "FDS User Guide — Sprinklers; FDS 소스 read.f90 (PROP 기본값, ERROR 934)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Source/read.f90", retrieved: "2026-12-07", status: verified, note: "read.f90: ACTIVATION_TEMPERATURE = -273.15(6694행), C_FACTOR = 0(6704행), RTI = 100(6741행), ERROR(934)(14904–14907행). 사용자 안내서의 '기본 74 °C'(7928·8100·13071행)는 실제 동작과 다릅니다."}
+    rel:
+      - [based_on, PAPER:FDS-UG-6.10.1]
+      - [based_on, TERM:RTI]
+      - [based_on, TERM:C-Factor]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, SPACE:Warehouse]
+      - [mitigates, PHEN:ResponseLag]
+      - [applies_to, SPACE:Sprinklered-Space]
+
+  - id: RULE:FDS-LINK-WETTING
+    class: DesignRule
+    label: "스키핑은 간격 규칙과 해석의 작동 순서로 함께 판단"
+    label_en: "Judge skipping from spacing rules and simulated activation order"
+    summary: "FDS 감열부 방정식에는 기류 속 물방울이 감열부를 식히는 항이 있어, 해석의 작동 순서에서 이웃 헤드의 지연·미작동이 드러날 수 있습니다. 배치 규칙(헤드 간 1.8 m)과 해석의 헤드별 작동 시각·감열부 온도를 함께 봅니다."
+    props:
+      statement: "스키핑 위험은 헤드 간격 검토(RULE:SKIP-1P8)와 해석의 헤드별 작동 시각·감열부 온도로 함께 판단한다. 사용하는 해석 엔진이 감열부 물방울 냉각 항을 계산하는지 엔진 문서와 실행 로그로 확인한다."
+      params: {c2_value: "6×10⁶ K/(m/s)^½"}
+      severity: info
+      check: null
+      bulc_tools: [add_device, fire_timeseries, get_simulation_metrics]
+      bulc_rules: [DEVC-002, TRB-004]
+    source: {title: "FDS Technical Reference Guide — Device Chapter (Sprinkler link)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_Technical_Reference_Guide/Device_Chapter.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, PAPER:FDS-LinkModel]
+      - [based_on, PHEN:LinkCooling]
+      - [mitigates, PHEN:Skipping]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, SPACE:Sprinklered-Space]
+
+  - id: RULE:FDS-HEAD-GASCELL
+    class: DesignRule
+    label: "해석 모델의 헤드는 천장 아래 기체 셀에"
+    label_en: "Model heads in a gas cell just below the ceiling"
+    summary: "해석 모델에서 헤드·감지기를 천장 슬래브 높이(고체 셀 안)에 두면 작동하지 않습니다. 천장 아랫면에서 반 셀~0.1 m 아래의 기체 셀에 두고, 실제 부착 거리(30 cm 이하)와도 맞춥니다."
+    props:
+      statement: "FDS·BULC 모델의 헤드와 감지기는 천장 아랫면 바로 아래 기체 셀(반 셀~0.1 m 아래)에 둔다. 고체 셀 안의 장치는 작동하지 않는다."
+      params: {}
+      severity: error
+      check: null
+      bulc_tools: [list_devices, update_device, spr_update_node]
+      bulc_rules: [DEVC-001]
+    source: {title: "BULC 지식 팩 DEVC-001", ref: "knowledge/rules.yaml DEVC-001", retrieved: "2026-12-07", status: company-material}
+    rel:
+      - [based_on, PROD:BULC]
+      - [based_on, RULE:ATTACH-30]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, SPACE:Sprinklered-Space]
+
+  - id: RULE:FDS-UNITS
+    class: DesignRule
+    label: "단위: 배관망 MPa, FDS bar, K는 L/(min·bar^½)"
+    label_en: "Units: network MPa, FDS bar, K in L/(min·bar^½)"
+    summary: "배관망 압력은 MPa, FDS의 OPERATING_PRESSURE는 bar(1 MPa = 10 bar)이고, K는 L/(min·bar^½)입니다. 미국 K(gpm/psi^½)는 14.41을 곱해 바꿉니다."
+    props:
+      statement: "배관망 압력은 MPa, FDS 헤드 OPERATING_PRESSURE 는 bar 로 넣는다. K 는 L/(min·bar^½)로 쓰고, gpm/psi^½ 값은 14.41 을 곱해 바꾼다."
+      params: {mpa_to_bar: 10, gpm_psi_to_metric: 14.41}
+      severity: error
+      check: null
+      bulc_tools: [spr_update_sprinkler_head, spr_apply_to_fds, preview_fds]
+      bulc_rules: [SPR-010, SPR-011]
+    source: {title: "FDS User Guide — Sprinklers (K_FACTOR, OPERATING_PRESSURE)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, TERM:K-Factor]
+      - [based_on, TERM:Discharge-Pressure]
+      - [applies_to, COND:Water-Supply]
+
+  - id: RULE:HYD-CALC-LOOP
+    class: DesignRule
+    label: "고칠 때마다 재계산, 검토 오류 0 뒤 FDS 반영"
+    label_en: "Re-run the calculation after every change; apply to FDS after zero review errors"
+    summary: "배관망을 고칠 때마다 수리계산을 다시 돌리고, 설계·사양 검토의 오류가 0이 된 뒤 계산된 헤드 유량을 spr_apply_to_fds로 한 번만 FDS에 반영합니다. 자동 배치는 관경과 수원을 설계하지 않습니다."
+    props:
+      statement: "배관망 변경 → spr_run_calc → spr_design_review 를 오류 0 이 될 때까지 반복하고, 그 뒤 spr_apply_to_fds 로 FDS 에 반영한다. 같은 헤드를 add_sprinkler 로 중복 생성하지 않는다."
+      params: {}
+      severity: error
+      check: null
+      bulc_tools: [spr_run_calc, spr_design_review, spr_apply_to_fds, spr_auto_layout]
+      bulc_rules: [SPR-004, SPR-016, SPR-020, SPR-040]
+    source: {title: "BULC 지식 팩 SPR-004, SPR-016, SPR-020, SPR-040; 플레이북 04", ref: "knowledge/rules.yaml; knowledge/playbooks/04-sprinkler-design-fds-activation.md", retrieved: "2026-12-07", status: company-material}
+    rel:
+      - [based_on, PROD:BULC]
+      - [based_on, RULE:FLOW-HEAD-80]
+      - [applies_to, COND:Water-Supply]
+
+  - id: RULE:FDS-PRESCRIBED-FIRE
+    class: DesignRule
+    label: "처방 화원의 연료 공급은 물로 줄지 않음(E_COEFFICIENT 필요)"
+    label_en: "Water does not reduce the fuel supply of a prescribed fire without E_COEFFICIENT"
+    summary: "HRRPUA(램프 포함)로 정한 화원은 연료 유량을 지정한 가스 버너처럼 동작하므로, 물에 의한 진압을 나타내는 매개변수(E_COEFFICIENT)를 주지 않으면 헤드가 작동해도 연료 공급(열분해 속도)이 줄지 않습니다. 소화 효과는 실험 근거가 있는 E_COEFFICIENT나 합의한 설계 화재로만 넣고, 그렇지 않은 결과는 냉각·확산 비교로 해석합니다."
+    props:
+      statement: "처방 화원(HRRPUA·램프)의 해석 결과를 소화 성능으로 해석하지 않는다. FDS 사용자 안내서는 HRRPUA 화원이 유량을 지정한 가스 버너처럼 동작하므로 물에 의한 진압을 나타내려면 매개변수를 따로 주어야 한다고 설명한다. 물의 소화 효과는 E_COEFFICIENT(m²/(kg·s), 실험으로 구함) 또는 사용자와 합의한 설계 화재로 표현하고 그 근거를 적는다."
+      params: {}
+      severity: warning
+      check: null
+      bulc_tools: [set_fds_properties, add_fire]
+      bulc_rules: [SPR-018]
+    source: {title: "FDS User Guide — Reduction of the Burning Rate (E_COEFFICIENT)", ref: "firemodels/fds, tag FDS-6.10.1", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [based_on, PAPER:FDS-UG-6.10.1]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, SPACE:Sprinklered-Space]

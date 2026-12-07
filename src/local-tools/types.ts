@@ -2,6 +2,7 @@ import type { BridgeClient } from "../bridge.js";
 import type { Catalog, ToolDef } from "../catalog.js";
 import type { Config } from "../config.js";
 import type { Knowledge } from "../knowledge/store.js";
+import type { OntologyStore } from "../ontology/store.js";
 import type { ToolResult } from "../results.js";
 
 export interface Ctx {
@@ -9,6 +10,8 @@ export interface Ctx {
   bridge: BridgeClient;
   catalog: Catalog;
   knowledge: Knowledge;
+  /** Domain ontology packs (built-in + user packs), loaded lazily. */
+  onto: OntologyStore;
   version: string;
   /** Forward a call to the app and convert the reply (handles connection errors). */
   forward(name: string, args: Record<string, unknown>): Promise<ToolResult>;

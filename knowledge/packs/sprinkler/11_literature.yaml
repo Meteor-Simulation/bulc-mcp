@@ -1,0 +1,207 @@
+# 11_literature.yaml — 논문·기술 문헌 / papers and technical literature
+# 서지와 내용은 2026-12-07 공개 자료로 확인했습니다: DOI 메타데이터와 출판사 초록, 학술지 누리집의 본문(오픈 액세스),
+# NIST 화재 문헌 DB, FDS 6.10.1 공식 저장소(firemodels/fds, 태그 FDS-6.10.1)의 문서·소스 코드.
+# 본문이나 초록을 읽지 못하고 서지만 확인한 문헌은 verify-recommended 로 두었습니다. 인용 전에는 원문을 확인하십시오.
+module: literature
+nodes:
+  # ── 기관 / organisations ─────────────────────────────────────────────
+  - id: ORG:FMGlobal
+    class: Organization
+    label: "FM Global Research"
+    label_en: "FM Global Research (Norwood, MA)"
+    aliases: ["FM Global", "FM Global Research"]
+    summary: "스키핑 원인 메커니즘 연구(Croce 등, 2005) 저자들의 소속으로, 서지에 'FM Global Research, Norwood, MA'로 표기됩니다."
+    props: {country: "US", affiliation_as_printed: "FM Global Research, Norwood, MA"}
+    source: {title: "Investigation of the Causative Mechanism of Sprinkler Skipping (NIST FireDOC 서지)", ref: "J. Fire Protection Engineering 15(2):107–136, 2005 — Corporate: FM Global Research, Norwood, MA", url: "https://firedoc.nist.gov/article/vHgzXYQBWEcjUZEYSB66", retrieved: "2026-12-07", status: verified}
+
+  - id: ORG:NIST
+    class: Organization
+    label: "미국 국립표준기술연구소(NIST)"
+    label_en: "National Institute of Standards and Technology"
+    aliases: ["NIST"]
+    summary: "화재 시뮬레이터 FDS(Fire Dynamics Simulator)와 그 사용자 안내서·기술 참고서를 개발·배포하는 미국 연방 연구기관입니다. 핀란드 VTT 등 외부 연구자도 개발에 참여합니다."
+    props: {country: "US"}
+    source: {title: "FDS User Guide (FDS 6.10.1)", ref: "firemodels/fds, tag FDS-6.10.1, Manuals/FDS_User_Guide", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified}
+
+  # ── 스키핑 / skipping ───────────────────────────────────────────────
+  - id: PAPER:Croce2005
+    class: Paper
+    label: "Croce·Hill·Xin(2005) — 스프링클러 스키핑의 원인 메커니즘"
+    label_en: "Croce, Hill, Xin (2005) An Investigation of the Causative Mechanism of Sprinkler Skipping"
+    aliases: ["Croce 2005", "sprinkler skipping mechanism"]
+    summary: "스키핑(헤드가 예상 순서를 벗어나 작동하는 현상)의 원인을 대규모 화재 실험으로 조사한 연구입니다. 후보 메커니즘 셋(먼저 작동한 헤드의 물방울이 감열체에 부딪힘, 감열체에 수증기 응축, 작동 중인 헤드의 분무로 고온 기체 연행) 가운데 물방울 충돌(droplet impingement)이 원인 메커니즘이라고 결론지었습니다(초록)."
+    props:
+      authors: "Croce, P. A.; Hill, J. P.; Xin, Y."
+      year: 2005
+      title: "An Investigation of the Causative Mechanism of Sprinkler Skipping"
+      journal: "Journal of Fire Protection Engineering"
+      volume: "15(2)"
+      pages: "107–136"
+      doi: "10.1177/1042391505048569"
+      finding: "The results indicate that droplet impingement is the causative mechanism of sprinkler skipping. (abstract)"
+    source: {title: "An Investigation of the Causative Mechanism of Sprinkler Skipping (출판사 초록)", ref: "J. Fire Protection Engineering 15(2):107–136, May 2005, DOI 10.1177/1042391505048569", url: "https://doi.org/10.1177/1042391505048569", retrieved: "2026-12-07", status: verified, note: "제목·권호·쪽은 Crossref, 초록(정의와 결론)은 DOI 레코드의 출판사 초록으로 확인. 세 저자와 소속(FM Global Research, Norwood, MA)은 NIST FireDOC 서지(https://firedoc.nist.gov/article/vHgzXYQBWEcjUZEYSB66)로 확인했으며, FireDOC은 제목을 'Investigation of …'로 적습니다."}
+    rel:
+      - [produced_by, ORG:FMGlobal]
+
+  # ── 전기차 화재 / EV fires ──────────────────────────────────────────
+  - id: PAPER:Shin2023
+    class: Paper
+    label: "지하주차장 내 실규모 전기차 화재 실험(2023)"
+    label_en: "A Full-scale Fire Test on Electric Vehicle in an Underground Car Parks (2023)"
+    aliases: ["Shin 2023", "지하주차장 전기차 실규모 화재 실험"]
+    summary: "10 MW급 칼로리미터 후드 아래에 지하주차장 모서리를 모사한 7.8 × 7.8 × 2.3 m 구조물을 두고 전기차 한 대를 태운 국내 실규모 실험입니다. 열폭주로 쌓인 가연성 가스의 점화 시 폭연이 관찰되었고, 최성기 천장부 평균 온도는 1,000 °C 이상을 유지했으며 입사 열유속은 225 kW/m² 이상이었습니다. 최대 열방출률 6.04 MW는 최성기에 연소 가스 일부가 후드로 포집되지 않아 저자들이 과소평가라고 밝힌 값입니다."
+    props:
+      authors: "신연제; 권민재; 강성욱; 최정윤 (Shin, Y. J.; Kwon, M.; Kang, S.; Choi, J. Y.)"
+      year: 2023
+      title: "지하주차장 내 실규모 전기차 화재 실험 (A Full-scale Fire Test on Electric Vehicle in an Underground Car Parks)"
+      journal: "한국화재소방학회 논문지(Fire Science and Engineering)"
+      volume: "37(5)"
+      pages: "12–21"
+      doi: "10.7731/KIFSE.9170e1e5"
+      rig_m: "7.8 × 7.8 × 2.3"
+      ceiling_avg_min_C: 1000
+      heat_flux_min_kW_per_m2: 225
+      peak_hrr_MW: 6.04
+      peak_hrr_time: "27 min 52 s"
+      peak_hrr_caveat: "최성기에 연소 가스 일부가 스커트 아래로 빠져 후드로 포집되지 않아 측정 HRR은 과소평가(본문 3.4)"
+    source: {title: "지하주차장 내 실규모 전기차 화재 실험", ref: "KIFSE 37(5):12–21, 2023.10, DOI 10.7731/KIFSE.9170e1e5", url: "https://doi.org/10.7731/KIFSE.9170e1e5", retrieved: "2026-12-07", status: verified, note: "초록과 본문(학술지 누리집에 공개된 본문)으로 확인: 저자, 구조물 치수, 폭연, 천장 1,000 °C 이상, 225 kW/m² 이상, 최대 HRR 6.04 MW(27 min 52 s)와 그 과소평가 단서."}
+    rel:
+      - [applies_to, SPACE:Underground-Carpark]
+
+  - id: PAPER:Kang2025
+    class: Paper
+    label: "Kang 등(2025) — 지하주차장 배터리 전기차 화재 위험 평가를 위한 실규모 화재 실험"
+    label_en: "Kang, Kwon, Choi, Choi (2025) Full-Scale Fire Testing to Assess the Risk of Battery Electric Vehicle Fires in Underground Car Parks"
+    aliases: ["Kang 2025", "BEV full-scale fire test"]
+    summary: "지하주차장 모서리(주차면 3개)를 모사한 7.8 × 7.8 × 2.3 m 시험체에서 배터리 전기차를 태운 실규모 실험의 국제 학술지 논문입니다. 천장 아래 쌓인 가연성 가스의 점화로 폭연이 일어났고, 반밀폐 조건의 화재는 개방 조건(동반 연구)보다 짧은 시간에 더 강하게 탔으며, 평균 천장 제트 온도는 약 1,100 °C, 최대 입사 열유속은 225 kW/m²를 넘었습니다(초록). 시험체 치수·센서 배치·측정값으로 보아 Shin 등(2023)과 같은 실험의 보고로 보이나, 저자들이 그렇게 밝히지는 않았습니다."
+    props:
+      authors: "Kang, S.; Kwon, M.; Choi, J. Y.; Choi, S."
+      year: 2025
+      title: "Full-Scale Fire Testing to Assess the Risk of Battery Electric Vehicle Fires in Underground Car Parks"
+      journal: "Fire Technology"
+      volume: "61(6)"
+      pages: "4133–4163"
+      doi: "10.1007/s10694-024-01694-7"
+      license: "CC BY 4.0"
+      rig_m: "7.8 × 7.8 × 2.3"
+      heat_flux_min_kW_per_m2: 225
+      ceiling_jet_avg_approx_C: 1100
+    source: {title: "Full-Scale Fire Testing to Assess the Risk of Battery Electric Vehicle Fires in Underground Car Parks", ref: "Fire Technology 61(6):4133–4163 (2025), DOI 10.1007/s10694-024-01694-7, open access", url: "https://doi.org/10.1007/s10694-024-01694-7", retrieved: "2026-12-07", status: verified, note: "초록과 본문(출판사 오픈 액세스 본문)으로 확인. 참고문헌(35편, Crossref)에 Shin 등(2023)은 없으며, 동반 연구는 같은 저자들의 지상 조건 실험(Applied Energy 332:120497, 2023)입니다. 같은 실험이라는 판단은 시험체 치수·센서 이름·측정값이 같다는 데 근거한 추정입니다."}
+    rel:
+      - [applies_to, SPACE:Underground-Carpark]
+
+  - id: PAPER:Ko2024
+    class: Paper
+    label: "지하주차장 내 전기자동차 화재의 소방시설 적응성 분석을 위한 실규모 소화 실험(2024)"
+    label_en: "Full-Scale Fire Extinguishing Experiments to Analyze the Adaptability of Firefighting Facilities for Electric Vehicle Fires in Underground Parking Lots"
+    aliases: ["Ko 2024", "전기차 실규모 소화 실험"]
+    summary: "지하주차장 전기차 화재에 대한 스프링클러의 적응성을 본 국내 실규모 소화 실험입니다. 상부 설비는 공동주택 지하주차장의 준비작동식(아날로그 열감지기로 개방)이었고, 전기차 좌우에 내연기관차 2대를 두었으며, 단계별로 1회씩 실험했습니다. 1단계(상부 헤드만)에서는 열폭주 확산을 막기 어려웠지만 인접 차량으로 화재가 옮겨붙지는 않았고(일부 도장면 손상), 2단계(차량 하부 상향 살수 추가)에서는 배터리 팩의 약 50 %만 열폭주에 이르렀습니다."
+    props:
+      authors: "고병용; 유선화; 최대현; 한국일 (Ko, B.-Y.; Yoo, S.-H.; Choi, D.-H.; Han, K.)"
+      year: 2024
+      title: "지하주차장 내 전기자동차 화재의 소방시설 적응성 분석을 위한 실규모 소화 실험"
+      journal: "한국화재소방학회 논문지(Fire Science and Engineering)"
+      volume: "38(2)"
+      pages: "1–8"
+      doi: "10.7731/KIFSE.4e6aae77"
+      upper_system: "준비작동식(공동주택 지하주차장 방식), 아날로그 열감지기 → 준비작동식 밸브 개방"
+      upper_heads: "폐쇄형, 'Normal Type', 68 °C, K80 (논문 표 1)"
+      adjacent_vehicles: "좌우 내연기관차 2대"
+      tests: "단계별 1회(Test 1: 상부만, Test 2: 상부 + 하부 개방형 헤드 3개 상향 살수, 광전식 연기감지기로 개방)"
+      finding_stage1: "상부 스프링클러: 열폭주 확산은 막기 어려움, 인접 차량 연소 확대 없음(일부 도장면 손상)"
+      finding_stage2: "하부 살수 추가: 배터리 팩 약 50 % 열폭주"
+    source: {title: "지하주차장 내 전기자동차 화재의 소방시설 적응성 분석을 위한 실규모 소화 실험", ref: "KIFSE 38(2):1–8, 2024.04, DOI 10.7731/KIFSE.4e6aae77", url: "https://doi.org/10.7731/KIFSE.4e6aae77", retrieved: "2026-12-07", status: verified, note: "초록과 본문(학술지 누리집의 오픈 액세스 본문, 표 1·결론)으로 확인: 저자, 영문 제목, 준비작동식 상부 설비, 헤드(68 °C, K80), 내연기관 인접 차량 2대, 단계별 1회 실험."}
+    rel:
+      - [applies_to, SPACE:EV-Charging-Zone-UG]
+
+  # ── FDS 감열부 모델 / FDS link model ─────────────────────────────────
+  - id: PAPER:FDS-LinkModel
+    class: Paper
+    label: "FDS 6.10.1 기술 참고서 — 스프링클러 감열부 모델"
+    label_en: "FDS 6.10.1 Technical Reference Guide — sprinkler link model"
+    aliases: ["FDS link equation", "RTI 방정식", "di Marzo 냉각항", "Heskestad–Bill 식"]
+    summary: "감열부 온도를 dT_l/dt = √|u|/RTI (T_g − T_l) − C/RTI (T_l − T_m) − C₂/RTI β|u| 로 계산하는 FDS 모델입니다. 앞의 두 항은 Heskestad·Bill의 식이고, 셋째 항은 이미 작동한 헤드의 물방울(체적분율 β)이 감열부를 식히는 효과로, C₂ = 6×10⁶ K/(m/s)^½ 은 di Marzo 연구진이 실험으로 정한 값입니다(Ruffino·di Marzo 2002·2003, Gavelli 등 1999)."
+    props:
+      equation: "dT_l/dt = sqrt(|u|)/RTI (T_g - T_l) - C/RTI (T_l - T_m) - C2/RTI * beta * |u|"
+      c2_value: "6×10⁶ K/(m/s)^½"
+      c2_note: "헤드 종류에 따라 크게 변하지 않는 실험 상수"
+      c2_refs:
+        - "Ruffino, di Marzo (2003) Temperature and Volumetric Fraction Measurements in a Hot Gas Laden with Water Droplets, J. Heat Transfer 125(2):356–364 [FDS bib Ruffino:1]"
+        - "Ruffino, di Marzo (2002) The Effect of Evaporative Cooling on the Activation Time of Fire Sprinklers [Ruffino:2]"
+        - "Gavelli, Ruffino, Anderson, di Marzo (1999) NIST GCR 99-776 [Gavelli:1]"
+      rti_unit: "(m·s)^½"
+      c_factor_unit: "(m/s)^½"
+      fds_version: "6.10.1"
+    source: {title: "FDS Technical Reference Guide — Device Chapter (Sprinkler link)", ref: "firemodels/fds, tag FDS-6.10.1, Manuals/FDS_Technical_Reference_Guide/Device_Chapter.tex", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_Technical_Reference_Guide/Device_Chapter.tex", retrieved: "2026-12-07", status: verified, note: "C₂의 근거로 인용된 세 문헌(키 Ruffino:1, Ruffino:2, Gavelli:1)의 서지는 Manuals/Bibliography/FDS_general.bib 로 확인."}
+    rel:
+      - [produced_by, ORG:NIST]
+      - [cites, PAPER:Heskestad1988]
+      - [cites, PAPER:Ruffino2002]
+      - [cites, PAPER:Gavelli1999]
+
+  - id: PAPER:FDS-UG-6.10.1
+    class: Paper
+    label: "FDS 6.10.1 사용자 안내서 — 스프링클러·열감지기 입력"
+    label_en: "FDS 6.10.1 User Guide — sprinkler and heat-detector input"
+    aliases: ["FDS User Guide", "FDS 사용자 안내서"]
+    summary: "스프링클러를 PROP(QUANTITY='SPRINKLER LINK TEMPERATURE')과 DEVC로 정의하는 방법을 설명합니다. RTI 기본값은 100 (m·s)^½, C_FACTOR 기본값은 0 (m/s)^½입니다. ACTIVATION_TEMPERATURE는 안내서 본문과 표가 기본 74 °C로 적지만 FDS 6.10.1에는 쓸 수 있는 기본값이 없습니다: 소스(read.f90)의 초기값은 −273.15 °C이고, 값을 주지 않으면 ERROR(934)로 실행이 멈춥니다(안내서의 오류 표에도 934가 있음). 유량은 FLOW_RATE 또는 K_FACTOR(L/(min·bar^½))와 OPERATING_PRESSURE(bar)로 K√p 로 주고(1 gpm/psi^½ = 14.41 L/(min·bar^½)), 작동 헤드 수는 DEVC 수량 'ACTUATED SPRINKLERS'로 출력합니다."
+    props:
+      default_rti: 100
+      default_c_factor: 0
+      activation_temperature_default: "없음 — 생략하면 ERROR(934)로 실행 중단(read.f90 초기값 −273.15 °C); 안내서 본문·표의 '74 °C'는 실제 동작과 다름"
+      k_factor_unit: "L/(min·bar^½)"
+      operating_pressure_unit: "bar (gauge)"
+      gpm_psi_to_metric: 14.41
+      count_quantity: "ACTUATED SPRINKLERS"
+      suppression_parameter: "E_COEFFICIENT (m²/(kg·s), 실험으로 구함)"
+      fds_version: "6.10.1"
+    source: {title: "FDS User Guide — Sprinklers, Heat Detectors, Suppression; FDS 소스 read.f90", ref: "firemodels/fds, tag FDS-6.10.1, Manuals/FDS_User_Guide/FDS_User_Guide.tex; Source/read.f90", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/FDS_User_Guide/FDS_User_Guide.tex", retrieved: "2026-12-07", status: verified, note: "기본값은 소스로 확인: https://github.com/firemodels/fds/blob/FDS-6.10.1/Source/read.f90 — ACTIVATION_TEMPERATURE = -273.15(6694행), C_FACTOR = 0(6704행), RTI = 100(6741행), 'ERROR(934): DEVC … PROP … needs an ACTIVATION_TEMPERATURE.'(14904–14907행). 안내서의 '74 °C' 표기는 7928·8100·13071행."}
+    rel:
+      - [produced_by, ORG:NIST]
+      - [cites, PAPER:Heskestad1988]
+      - {type: based_on, target: PAPER:FDS-LinkModel, note: "입력 설명이 기술 참고서의 감열부 모델을 따름"}
+
+  - id: PAPER:Heskestad1988
+    class: Paper
+    label: "Heskestad·Bill(1988) — 전도 효과를 포함한 헤드 열응답성 정량화"
+    label_en: "Heskestad, Bill (1988) Quantification of Thermal Responsiveness of Automatic Sprinklers Including Conduction Effects"
+    aliases: ["Heskestad and Bill", "RTI–C 모델"]
+    summary: "FDS 기술 참고서가 감열부 방정식의 대류·전도 항의 출처로 인용하는 논문입니다(전도 효과를 포함한 열응답성 정량화). 이 팩은 서지만 확인했고 논문 내용은 읽지 않았습니다."
+    props:
+      authors: "Heskestad, G.; Bill, R. G."
+      year: 1988
+      title: "Quantification of Thermal Responsiveness of Automatic Sprinklers Including Conduction Effects"
+      journal: "Fire Safety Journal"
+      volume: "14(1–2)"
+      pages: "113–125"
+      doi: "10.1016/0379-7112(88)90049-5"
+    source: {title: "FDS 참고문헌 파일의 서지(키 Heskestad:3); Crossref", ref: "firemodels/fds, tag FDS-6.10.1, Manuals/Bibliography/FDS_general.bib; DOI 10.1016/0379-7112(88)90049-5", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/Bibliography/FDS_general.bib", retrieved: "2026-12-07", status: verify-recommended, note: "서지(저자·제목·권·쪽·DOI)는 FDS 참고문헌 파일과 Crossref로 확인. 내용 요약은 FDS 기술 참고서의 인용 문장에 근거하며 논문 본문·초록은 읽지 않았습니다."}
+
+  - id: PAPER:Ruffino2002
+    class: Paper
+    label: "Ruffino·di Marzo(2002) — 증발 냉각이 헤드 작동 시간에 주는 영향"
+    label_en: "Ruffino, di Marzo (2002) The Effect of Evaporative Cooling on the Activation Time of Fire Sprinklers"
+    aliases: ["Ruffino and di Marzo", "evaporative cooling of sprinkler links"]
+    summary: "먼저 작동한 헤드의 물방울 일부가 화재 플룸에 실려 이웃 헤드에 닿으면 증발 냉각으로 작동이 늦어진다는 점을 다루고, 기존 열응답 모델에 실험으로 정하는 매개변수 하나를 더한 새 모델을 제안해 시판 헤드로 검증한 연구입니다(초록). FDS 감열부 방정식의 물방울 냉각 상수 C₂의 근거 문헌 가운데 하나입니다."
+    props:
+      authors: "Ruffino, P.; di Marzo, M."
+      year: 2002
+      title: "The Effect of Evaporative Cooling on the Activation Time of Fire Sprinklers"
+      journal: "Fire Safety Science — Proceedings of the Seventh International Symposium"
+      volume: "7"
+      pages: "481–492"
+      doi: "10.3801/IAFSS.FSS.7-481"
+    source: {title: "The Effect of Evaporative Cooling on the Activation Time of Fire Sprinklers (초록)", ref: "Fire Safety Science 7:481–492, DOI 10.3801/IAFSS.FSS.7-481", url: "https://doi.org/10.3801/IAFSS.FSS.7-481", retrieved: "2026-12-07", status: verified, note: "FDS 참고문헌 파일은 2002년(심포지엄 연도), Crossref는 2003년(발간 연도)으로 적습니다. 초록은 DOI 레코드로 확인."}
+
+  - id: PAPER:Gavelli1999
+    class: Paper
+    label: "Gavelli 등(1999) — 미세 물방울이 모의 감열부 열응답에 주는 영향"
+    label_en: "Gavelli, Ruffino, Anderson, di Marzo (1999) Effect of Minute Water Droplets on a Simulated Sprinkler Link Thermal Response"
+    aliases: ["NIST GCR 99-776"]
+    summary: "NIST의 GCR(외부 연구비·계약 보고서) 시리즈로 발간된 외부 연구자들의 보고서이며, FDS 기술 참고서가 물방울 냉각 상수 C₂의 근거로 인용합니다. 이 팩은 서지만 확인했고 보고서 내용은 읽지 않았습니다."
+    props:
+      authors: "Gavelli, F.; Ruffino, P.; Anderson, G.; di Marzo, M."
+      year: 1999
+      title: "Effect of Minute Water Droplets on a Simulated Sprinkler Link Thermal Response"
+      report: "NIST GCR 99-776"
+    source: {title: "FDS 참고문헌 파일의 서지(키 Gavelli:1)", ref: "firemodels/fds, tag FDS-6.10.1, Manuals/Bibliography/FDS_general.bib", url: "https://github.com/firemodels/fds/blob/FDS-6.10.1/Manuals/Bibliography/FDS_general.bib", retrieved: "2026-12-07", status: verify-recommended, note: "서지는 FDS 참고문헌 파일로 확인. 내용 요약은 FDS 기술 참고서의 인용 문장에 근거하며 보고서 본문은 읽지 않았습니다."}

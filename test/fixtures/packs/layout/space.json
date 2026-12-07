@@ -1,0 +1,19 @@
+{
+ "schema": "space-model/1",
+ "id": "DEMO",
+ "title": "synthetic 4 m x 3 m room",
+ "units": "m",
+ "domain_xb": [0.0, 4.0, 0.0, 3.0, 0.0, 3.0],
+ "ceiling_m": 3.0,
+ "sprinkler_system": "wet",
+ "space_types": ["SPACE:Car-Park"],
+ "conditions": ["COND:Column-Near", "COND:Water-Supply", "COND:Unknown-Here"],
+ "columns": [{"id": "C1", "xb": [1.6, 2.0, 0.0, 0.4], "z": [0.0, 3.0]}],
+ "walls": [],
+ "ceiling_obstructions": [],
+ "existing_heads": [
+  {"id": "E1", "x": 0.0, "y": 0.0, "z": 2.9, "keep": true},
+  {"id": "E2", "x": 4.0, "y": 3.0, "z": 2.9, "keep": false}
+ ],
+ "water_supply": {"q_Lmin": 500}
+}

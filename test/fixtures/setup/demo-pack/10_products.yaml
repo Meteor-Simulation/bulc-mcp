@@ -1,0 +1,17 @@
+module: products
+nodes:
+  - id: PROD:Demo-Head
+    class: Product
+    label: "시험용 헤드"
+    label_en: "Test head"
+    aliases: ["데모 헤드"]
+    summary: "import-pack 시험에 쓰는 합성 제품 노드입니다."
+    source: {title: "합성 예제", status: draft}
+  - id: EXP:Demo-Note
+    class: ExpertKnowledge
+    label: "시험용 메모"
+    label_en: "Test note"
+    summary: "시험용 헤드에 붙인 합성 메모입니다."
+    source: {title: "합성 예제", status: draft}
+    rel:
+      - [applies_to, PROD:Demo-Head]
