@@ -1,0 +1,37 @@
+BULC MCP 사용권
+
+BULC MCP는 MIT 라이선스로 배포되는 오픈소스 소프트웨어입니다(아래 영문 원문이 효력을 가집니다).
+누구나 무료로 사용, 복사, 수정, 배포할 수 있으며, 저작권 표시와 이 허가 문구를 함께 포함해야 합니다.
+소프트웨어는 "있는 그대로" 제공되며 어떤 보증도 하지 않습니다.
+
+알아 두실 점
+- BULC 데스크톱 앱과 해석 엔진은 이 설치 파일에 들어 있지 않으며, Meteor Simulation Inc.가 별도의 상용 라이선스로 제공합니다.
+  BULC MCP의 앱 도구를 쓰려면 사용권이 있는 BULC 데스크톱 앱이 이 PC에서 실행 중이어야 합니다.
+- 이 설치 파일에는 Node.js 실행 파일(runtime\node.exe, 라이선스: runtime\LICENSE)과 오픈소스 라이브러리
+  (목록과 라이선스: app\THIRD_PARTY_LICENSES.txt)가 함께 들어 있습니다.
+- "BULC"는 Meteor Simulation Inc.의 상표입니다. MIT 라이선스는 상표 사용권을 주지 않습니다.
+- AI 앱에서 도구를 쓰면 도구 결과(도면 인식 요약, 화면 캡처 포함)가 대화의 일부로 사용자가 고른 AI 공급자에게 전달됩니다.
+
+------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2025-2026 Meteor Simulation Inc. ((주)메테오시뮬레이션)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

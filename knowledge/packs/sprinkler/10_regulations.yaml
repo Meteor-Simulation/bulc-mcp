@@ -1,0 +1,602 @@
+# 10_regulations.yaml — 법규·기준과 조항 / codes, standards and clauses
+# 국내 기준(NFPC·NFTC, 형식승인 기준)은 2026-12-07 국가법령정보센터(law.go.kr) 행정규칙 원문으로 확인했습니다(status: verified, url = 확인한 판).
+# NFPA 13 은 유료 표준이므로 본문을 옮기지 않고 널리 알려진 값만 적었습니다(status: verify-recommended).
+# 적용 전에는 그 시점의 현행 원문과 경과조치(건축허가·착공신고 시점)를 다시 확인하십시오.
+module: regulations
+nodes:
+  # ── 기관 / organisations ─────────────────────────────────────────────
+  - id: ORG:NFA
+    class: Organization
+    label: "소방청"
+    label_en: "National Fire Agency (Korea)"
+    aliases: ["NFA", "소방청장"]
+    summary: "화재안전성능기준(NFPC)과 스프링클러헤드 형식승인 기준을 고시하는 중앙 행정기관입니다. 2025년 12월 24일 NFPC 103과 NFPC 203을 일부개정하여 2026년 3월 1일부터 시행하였습니다."
+    props: {country: "KR"}
+    source: {title: "스프링클러설비의 화재안전성능기준(NFPC 103)", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+
+  - id: ORG:NIFS
+    class: Organization
+    label: "국립소방연구원"
+    label_en: "National Fire Research Institute (Korea)"
+    aliases: ["NFRI", "National Fire Research Institute"]
+    summary: "화재안전기술기준(NFTC)을 공고하는 기관입니다. NFTC는 NFPC의 기술기준으로서 효력을 가지며(NFTC 103 1.2.1), NFTC에 적합하면 해당 NFPC를 충족하는 것으로 봅니다(1.2.2)."
+    props: {country: "KR"}
+    source: {title: "스프링클러설비의 화재안전기술기준(NFTC 103) 1.2.1·1.2.2", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified, note: "영문 명칭은 연구원 누리집의 표기(National Fire Research Institute, NFRI)로 확인: https://www.nfire.go.kr/index.do. 노드 id(ORG:NIFS)는 호환을 위해 유지합니다."}
+
+  - id: ORG:NFPA
+    class: Organization
+    label: "미국방화협회(NFPA)"
+    label_en: "National Fire Protection Association"
+    aliases: ["NFPA"]
+    summary: "스프링클러설비 설치 기준 NFPA 13을 제정하는 미국 단체입니다. 국내 기준에 없는 항목(헤드 간 최소거리 등)의 참고 출처로만 사용합니다."
+    props: {country: "US"}
+    source: {title: "NFPA 13 Standard for the Installation of Sprinkler Systems", ref: "NFPA 13 (판 확인 필요)", retrieved: "2026-12-07", status: verify-recommended}
+
+  # ── 법규·기준 / codes ────────────────────────────────────────────────
+  - id: REG:NFPC103
+    class: Regulation
+    label: "NFPC 103 스프링클러설비의 화재안전성능기준"
+    label_en: "NFPC 103 Performance standard for sprinkler systems"
+    aliases: ["NFPC103", "스프링클러 성능기준", "화재안전성능기준 103"]
+    summary: "스프링클러설비가 갖추어야 할 성능을 정한 소방청 고시입니다. 2025년 12월 24일 일부개정(2026년 3월 1일 시행)으로 지하주차장 습식 설비(제8조⑮), 전기차 충전구역의 수평거리 2.1 m(내화구조 완화 제외, 제10조③)와 조기반응형 헤드(제10조⑤4호)가 신설·개정되었습니다."
+    props: {code: "NFPC 103", notice: "소방청고시 제2025-25호", amendment: "일부개정", issued: "2025-12-24", effective: "2026-03-01"}
+    source: {title: "스프링클러설비의 화재안전성능기준(NFPC 103)", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NFA]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+
+  - id: REG:NFTC103
+    class: Regulation
+    label: "NFTC 103 스프링클러설비의 화재안전기술기준"
+    label_en: "NFTC 103 Technical standard for sprinkler systems"
+    aliases: ["NFTC103", "스프링클러 기술기준", "화재안전기술기준 103"]
+    summary: "NFPC 103의 성능을 구현하는 세부 기술기준으로, 수원·가압송수장치·배관·헤드 배치의 수치 기준을 담고 있습니다. 이 기준에 적합하면 NFPC 103을 충족하는 것으로 봅니다(1.2.2)."
+    props: {code: "NFTC 103", notice: "국립소방연구원공고 제2026-35호", effective: "2026-07-01", deemed_to_satisfy: "NFPC 103 (1.2.2)", transitional: "1.5 경과조치 — 이 기준 시행 전에 건축허가 등의 신청 또는 신고를 하거나 소방시설공사의 착공신고를 한 특정소방대상물은 종전의 기준에 따르며(1.5.1), 개정 기준이 관계인에게 유리하면 개정 기준에 따를 수 있음(1.5.2)"}
+    source: {title: "스프링클러설비의 화재안전기술기준(NFTC 103)", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NIFS]
+      - {type: based_on, target: REG:NFPC103, note: "NFTC 103 1.2.2 — 이 기준에 적합하면 NFPC 103을 충족하는 것으로 봄"}
+      - [applies_to, SPACE:Underground-Carpark]
+      - [applies_to, SPACE:EV-Charging-Zone]
+
+  - id: REG:NFPC203
+    class: Regulation
+    label: "NFPC 203 자동화재탐지설비 및 시각경보장치의 화재안전성능기준"
+    label_en: "NFPC 203 Performance standard for automatic fire detection and visual alarm systems"
+    aliases: ["NFPC203", "자동화재탐지설비 성능기준"]
+    summary: "자동화재탐지설비의 성능 기준을 정한 소방청 고시입니다. NFPC 103과 같은 날(2025년 12월 24일) 일부개정되어 지하주차장 전기차 충전구역에 아날로그방식 연기감지기를 두도록 하였습니다(제7조②). 기술기준 NFTC 203 2.4.2.6에 같은 내용이 있습니다."
+    props: {code: "NFPC 203", notice: "소방청고시 제2025-26호", issued: "2025-12-24", effective: "2026-03-01", technical_standard: "NFTC 203 (국립소방연구원공고 제2026-10호, 2026.3.1 시행)"}
+    source: {title: "자동화재탐지설비 및 시각경보장치의 화재안전성능기준(NFPC 203)", ref: "소방청고시 제2025-26호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000269850", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NFA]
+      - [applies_to, SPACE:EV-Charging-Zone-UG]
+
+  - id: REG:NFPC609
+    class: Regulation
+    label: "NFPC 609 창고시설의 화재안전성능기준"
+    label_en: "NFPC 609 Performance standard for warehouse facilities"
+    aliases: ["NFPC609", "창고시설 성능기준"]
+    summary: "창고시설의 소화설비 기준을 따로 정한 소방청 고시로, 2024년 1월 1일부터 시행되었습니다. 랙식 창고의 수평거리와 기준개수는 이 고시 제정과 함께 NFPC 103에서 옮겨졌으며, 창고의 스프링클러설비는 라지드롭형 헤드를 습식으로 설치하는 것이 원칙입니다."
+    props: {code: "NFPC 609", notice: "소방청고시 제2023-39호", issued: "2023-10-06", effective: "2024-01-01"}
+    source: {title: "창고시설의 화재안전성능기준(NFPC 609)", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NFA]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, SPACE:Rack-Warehouse]
+
+  - id: REG:SprHead-TA
+    class: Regulation
+    label: "스프링클러헤드의 형식승인 및 제품검사의 기술기준"
+    label_en: "Type-approval and product-inspection standard for sprinkler heads (Korea)"
+    aliases: ["헤드 형식승인 기준", "스프링클러헤드 형식승인"]
+    summary: "스프링클러헤드의 구조·성능 시험 기준을 정한 소방청 고시입니다. 감열체·유리벌브·퓨지블링크·표시온도·반응시간지수(RTI)의 정의와, RTI에 따른 표준반응·특수반응·조기반응 구분을 정합니다."
+    props: {notice: "소방청고시 제2026-2호", effective: "2026-02-02"}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [produced_by, ORG:NFA]
+      - [constrains, COMP:Sprinkler-Head]
+
+  - id: REG:NFPA13
+    class: Regulation
+    label: "NFPA 13 스프링클러설비 설치 기준"
+    label_en: "NFPA 13 Standard for the Installation of Sprinkler Systems"
+    aliases: ["NFPA13"]
+    summary: "미국의 스프링클러설비 설치 기준입니다. 이 팩은 유료 표준의 본문을 싣지 않고, 국내 기준에 없는 헤드 간 최소거리와 설계면적·살수밀도 방식의 개념만 참고로 연결합니다."
+    props: {code: "NFPA 13", jurisdiction: "US (참고)", edition: "적용 판 확인 필요"}
+    source: {title: "NFPA 13 Standard for the Installation of Sprinkler Systems", ref: "NFPA 13 (판 확인 필요)", retrieved: "2026-12-07", status: verify-recommended}
+    rel:
+      - [produced_by, ORG:NFPA]
+
+  # ── NFPC 103 조항 ───────────────────────────────────────────────────
+  - id: CL:NFPC103-3
+    class: Clause
+    label: "NFPC 103 제3조 — 용어 정의"
+    label_en: "NFPC 103 art.3 — definitions"
+    aliases: ["스프링클러 용어 정의"]
+    summary: "개방형·폐쇄형·조기반응형·측벽형·건식 헤드, 유수검지장치, 일제개방밸브, 주배관·교차배관·가지배관, 습식·건식·준비작동식·부압식·일제살수식 설비의 법정 정의를 둡니다. 이 팩의 설비 방식과 구성품 노드는 이 정의를 근거로 합니다."
+    props: {cite: "NFPC 103 제3조", nftc_equivalent: "NFTC 103 1.7.1"}
+    source: {title: "NFPC 103 제3조(정의)", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+
+  - id: CL:NFPC103-5-1
+    class: Clause
+    label: "NFPC 103 제5조① — 가압송수장치(펌프) 성능"
+    label_en: "NFPC 103 art.5(1) — pump-type water supply performance"
+    aliases: ["가압송수장치", "펌프 성능", "방수압 0.1 MPa", "방수량 80 L/min"]
+    summary: "펌프는 체절운전 시 정격토출압력의 140 %를 넘지 않고 정격토출량의 150 %에서 정격토출압력의 65 % 이상이어야 합니다(5호). 정격토출압력은 헤드 선단 방수압이 0.1 MPa 이상 1.2 MPa 이하가 되는 크기(9호), 송수량은 0.1 MPa에서 80 L/min 이상 방수하는 기준개수의 모든 헤드 방수량 이상(10호)이며, 폐쇄형은 기준개수 × 80 L/min, 개방형 30개 이하는 헤드 수 × 80 L/min 이상으로 할 수 있습니다(11·12호)."
+    props:
+      cite: "NFPC 103 제5조①5·9·10·11·12호"
+      churn_max_pct: 140
+      at_150pct_flow_min_pct: 65
+      p_min_MPa: 0.1
+      p_max_MPa: 1.2
+      q_head_Lmin: 80
+      q_head_at_MPa: 0.1
+      open_heads_direct_max: 30
+    source: {title: "NFPC 103 제5조(가압송수장치)", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+      - [applies_to, COND:Water-Supply]
+      - [constrains, COMP:Pump]
+
+  - id: CL:NFPC103-8-15
+    class: Clause
+    label: "NFPC 103 제8조⑮ — 지하주차장 습식 스프링클러설비"
+    label_en: "NFPC 103 art.8(15) — wet-pipe systems in underground car parks"
+    aliases: ["지하주차장 습식", "습식 의무화"]
+    summary: "지하주차장의 스프링클러설비는 습식으로 해야 합니다. 다만 화재감지기 작동 여부와 관계없이 스프링클러헤드의 작동에 따라서도 유수검지장치가 개방되는 방식으로도 할 수 있습니다(2025.12.24 신설, 2026.3.1 시행)."
+    props: {cite: "NFPC 103 제8조⑮", required_system: "wet", exception: "화재감지기 작동과 관계없이 헤드 작동만으로도 유수검지장치가 개방되는 방식", amended: "2025-12-24 신설", effective: "2026-03-01"}
+    source: {title: "NFPC 103 제8조⑮", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [requires, SYS:Wet]
+
+  - id: CL:NFPC103-10-3
+    class: Clause
+    label: "NFPC 103 제10조③ — 헤드까지의 수평거리"
+    label_en: "NFPC 103 art.10(3) — horizontal distance to a head"
+    aliases: ["수평거리 2.1 m", "수평거리 2.3 m", "수평거리 1.7 m"]
+    summary: "천장·반자·덕트·선반 등의 각 부분에서 하나의 헤드까지의 수평거리는 2.1 m 이하입니다. 무대부·특수가연물 저장·취급 장소는 1.7 m 이하, 내화구조 특정소방대상물은 2.3 m 이하이지만 전기차 충전구역은 2.3 m 완화에서 제외됩니다(2025.12.24 개정). 성능이 별도로 인정된 헤드를 수리계산으로 설치하는 경우는 예외입니다."
+    props: {cite: "NFPC 103 제10조③", limit_m: 2.1, special_combustibles_limit_m: 1.7, fire_resistive_limit_m: 2.3, ev_zone_relaxation: false, amended: "2025-12-24 개정", effective: "2026-03-01"}
+    source: {title: "NFPC 103 제10조③", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, COND:Fire-Resistive]
+      - [applies_to, COND:Other-Structure]
+      - [applies_to, COND:Special-Combustibles]
+      - [applies_to, SPACE:Stage]
+      - [constrains, COMP:Sprinkler-Head]
+
+  - id: CL:NFPC103-10-5-4
+    class: Clause
+    label: "NFPC 103 제10조⑤4호 — 전기차 충전구역 조기반응형 헤드"
+    label_en: "NFPC 103 art.10(5) no.4 — quick-response heads in EV charging zones"
+    aliases: ["전기차 충전구역 조기반응형", "EV QR 헤드"]
+    summary: "전기차 충전구역에는 조기반응형 스프링클러헤드를 설치해야 합니다(2025.12.24 신설). 같은 항의 다른 대상은 공동주택·노유자시설의 거실, 오피스텔·숙박시설의 침실, 병원·의원의 입원실입니다."
+    props: {cite: "NFPC 103 제10조⑤4호", head_type: "quick-response", other_places: ["공동주택·노유자시설의 거실", "오피스텔·숙박시설의 침실", "병원·의원의 입원실"], amended: "2025-12-24 신설", effective: "2026-03-01"}
+    source: {title: "NFPC 103 제10조⑤", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [requires, COMP:Head-Quick-Response]
+
+  - id: CL:NFPC103-10-7-5
+    class: Clause
+    label: "NFPC 103 제10조⑦5호 — 차폐판"
+    label_en: "NFPC 103 art.10(7) no.5 — water shields"
+    aliases: ["차폐판", "water shield", "baffle"]
+    summary: "상부에 설치된 헤드의 방출수에 따라 감열부가 영향을 받을 우려가 있는 헤드에는 방출수를 차단할 수 있는 유효한 차폐판을 설치해야 합니다. 위 헤드의 물이 아래 헤드의 감열부에 닿지 않게 하는 조항입니다."
+    props: {cite: "NFPC 103 제10조⑦5호", nftc_equivalent: "NFTC 103 2.7.7.9"}
+    source: {title: "NFPC 103 제10조⑦", ref: "소방청고시 제2025-25호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000270474", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC103]
+      - [applies_to, COND:Stacked-Heads]
+      - [requires, COMP:Water-Shield]
+      - [mitigates, PHEN:DropletImpingement]
+
+  # ── NFTC 103 조항 ───────────────────────────────────────────────────
+  - id: CL:NFTC103-2-1-1
+    class: Clause
+    label: "NFTC 103 2.1.1 — 수원 저수량과 기준개수(표 2.1.1.1)"
+    label_en: "NFTC 103 2.1.1 — water storage and the design number of heads (table 2.1.1.1)"
+    aliases: ["기준개수", "수원 저수량", "1.6 m3"]
+    summary: "폐쇄형 헤드 설비의 수원은 기준개수 × 1.6 m³ 이상, 개방형은 최대 방수구역 헤드가 30개 이하이면 헤드 수 × 1.6 m³ 이상(초과 시 수리계산)입니다. 수리계산으로 하면 1분당 송수량 × 20 이상입니다. 기준개수는 설치장소별 표 2.1.1.1에 따릅니다."
+    props:
+      cite: "NFTC 103 2.1.1, 표 2.1.1.1"
+      per_head_m3: 1.6
+      open_heads_direct_max: 30
+      hydraulic_minutes: 20
+      design_heads_table:
+        - {place: "지하층 제외 10층 이하 — 공장, 특수가연물 저장·취급", heads: 30}
+        - {place: "지하층 제외 10층 이하 — 공장, 그 밖의 것", heads: 20}
+        - {place: "지하층 제외 10층 이하 — 근린생활·판매·운수시설·복합건축물 중 판매시설 또는 판매시설이 있는 복합건축물", heads: 30}
+        - {place: "지하층 제외 10층 이하 — 근린생활·판매·운수시설·복합건축물, 그 밖의 것", heads: 20}
+        - {place: "지하층 제외 10층 이하 — 그 밖의 것, 헤드 부착 높이 8 m 이상", heads: 20}
+        - {place: "지하층 제외 10층 이하 — 그 밖의 것, 헤드 부착 높이 8 m 미만", heads: 10}
+        - {place: "지하층 제외 11층 이상 특정소방대상물·지하가·지하역사", heads: 30}
+      note: "헤드 설치개수가 가장 많은 층(아파트는 설치개수가 가장 많은 세대)의 헤드 수가 기준개수보다 적으면 그 설치개수를 씁니다(2.1.1.1). 하나의 소방대상물이 2 이상의 기준개수란에 해당하면 기준개수가 많은 것을 기준으로 하되, 각 기준개수에 해당하는 수원을 별도로 설치하는 경우에는 그렇지 않습니다(표 2.1.1.1 비고)."
+    source: {title: "NFTC 103 2.1.1, 표 2.1.1.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, COND:Water-Supply]
+      - [constrains, COMP:Water-Source]
+
+  - id: CL:NFTC103-2-2-1
+    class: Clause
+    label: "NFTC 103 2.2.1 — 펌프 가압송수장치(방수압 0.1–1.2 MPa, 방수량 80 L/min)"
+    label_en: "NFTC 103 2.2.1 — pump supply (0.1–1.2 MPa at the head, 80 L/min per head)"
+    aliases: ["방수압", "방수량", "80 L/min", "0.1 MPa", "1.2 MPa", "체절운전"]
+    summary: "정격토출압력은 하나의 헤드 선단 방수압이 0.1 MPa 이상 1.2 MPa 이하가 되는 크기여야 하고(2.2.1.10), 송수량은 0.1 MPa에서 80 L/min 이상 방수하는 기준개수의 모든 헤드 방수량 이상이어야 합니다(2.2.1.11). 펌프는 체절운전 시 정격토출압력의 140 % 이하, 정격토출량 150 %에서 정격토출압력의 65 % 이상이어야 합니다(2.2.1.5)."
+    props:
+      cite: "NFTC 103 2.2.1.5, 2.2.1.10, 2.2.1.11, 2.2.1.12, 2.2.1.13"
+      q_min_Lmin: 80
+      p_min_MPa: 0.1
+      p_max_MPa: 1.2
+      churn_max_pct: 140
+      at_150pct_flow_min_pct: 65
+      open_heads_direct_max: 30
+    source: {title: "NFTC 103 2.2.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [based_on, CL:NFPC103-5-1]
+      - [applies_to, COND:Water-Supply]
+      - [constrains, COMP:Pump]
+      - [constrains, COMP:Sprinkler-Head]
+
+  - id: CL:NFTC103-2-3-1
+    class: Clause
+    label: "NFTC 103 2.3.1 — 폐쇄형 설비의 방호구역과 유수검지장치"
+    label_en: "NFTC 103 2.3.1 — protection areas and alarm-check devices of closed-head systems"
+    aliases: ["방호구역", "3,000 m2", "유수검지장치 설치"]
+    summary: "하나의 방호구역은 바닥면적 3,000 m² 이하(격자형 배관을 수리계산한 경우 3,700 m² 이내)이고 1개 이상의 유수검지장치를 바닥에서 0.8–1.5 m 높이에 둡니다. 방호구역은 2개 층에 미치지 않아야 하지만, 1개 층의 헤드가 10개 이하인 경우와 복층형 구조의 공동주택은 3개 층 이내로 할 수 있습니다(2.3.1.3). 조기반응형 헤드를 설치하는 경우에는 습식유수검지장치 또는 부압식 스프링클러설비를 설치해야 합니다(2.3.1.7)."
+    props: {cite: "NFTC 103 2.3.1.1–2.3.1.7", zone_area_max_m2: 3000, gridded_zone_area_max_m2: 3700, zone_floors_max: 1, zone_floors_exception: "1개 층 헤드 10개 이하 또는 복층형 구조의 공동주택은 3개 층 이내(2.3.1.3 단서)", valve_height_min_m: 0.8, valve_height_max_m: 1.5, qr_requires: ["습식유수검지장치", "부압식스프링클러설비"], nfpc_equivalent: "NFPC 103 제6조"}
+    source: {title: "NFTC 103 2.3.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [constrains, COMP:Flow-Detector]
+      - [constrains, COMP:Head-Quick-Response]
+
+  - id: CL:NFTC103-2-4-1
+    class: Clause
+    label: "NFTC 103 2.4.1 — 개방형 설비의 방수구역과 일제개방밸브"
+    label_en: "NFTC 103 2.4.1 — discharge zones and deluge valves of open-head systems"
+    aliases: ["방수구역", "일제개방밸브 설치"]
+    summary: "하나의 방수구역은 2개 층에 미치지 않아야 하고 방수구역마다 일제개방밸브를 둡니다. 하나의 방수구역이 담당하는 헤드는 50개 이하이며, 2개 이상의 방수구역으로 나누면 방수구역마다 25개 이상으로 합니다."
+    props: {cite: "NFTC 103 2.4.1.1–2.4.1.4", heads_per_zone_max: 50, heads_per_zone_min_if_divided: 25, nfpc_equivalent: "NFPC 103 제7조"}
+    source: {title: "NFTC 103 2.4.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, SYS:Deluge]
+      - [constrains, COMP:Deluge-Valve]
+
+  - id: CL:NFTC103-2-5-3-3
+    class: Clause
+    label: "NFTC 103 2.5.3.3 — 배관 구경과 유속(가지배관 6 m/s, 그 밖 10 m/s)"
+    label_en: "NFTC 103 2.5.3.3 — pipe sizing and velocity (6 m/s branch lines, 10 m/s other pipes)"
+    aliases: ["유속 제한", "6 m/s", "10 m/s", "배관 구경"]
+    summary: "배관 구경은 방수압·방수량 기준에 맞도록 수리계산하거나 표 2.5.3.3에 따릅니다. 수리계산으로 정하는 경우 가지배관의 유속은 6 m/s, 그 밖의 배관은 10 m/s를 넘을 수 없습니다."
+    props: {cite: "NFTC 103 2.5.3.3", branch_velocity_max_m_per_s: 6, other_velocity_max_m_per_s: 10}
+    source: {title: "NFTC 103 2.5.3.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, COND:Water-Supply]
+      - [constrains, COMP:Branch-Line]
+      - [constrains, COMP:Cross-Main]
+
+  - id: CL:NFTC103-2-5-12
+    class: Clause
+    label: "NFTC 103 2.5.12 — 유수검지장치 시험장치"
+    label_en: "NFTC 103 2.5.12 — test connection for alarm-check devices"
+    aliases: ["시험장치", "말단 시험밸브", "inspector's test connection"]
+    summary: "습식·건식유수검지장치를 쓰는 설비와 부압식 설비에는 시험장치를 둡니다. 시험배관은 구경 25 mm 이상으로 끝에 개폐밸브와 개방형 헤드(또는 같은 방수성능의 오리피스)를 달고, 2차 측 내용적이 2,840 L를 넘는 건식 설비는 시험밸브 완전 개방 후 1분 이내에 물이 방사되어야 합니다."
+    props: {cite: "NFTC 103 2.5.12", pipe_min_mm: 25, dry_volume_limit_L: 2840, dry_water_delivery_max_s: 60, nfpc_equivalent: "NFPC 103 제8조⑫"}
+    source: {title: "NFTC 103 2.5.12", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [constrains, COMP:Test-Connection]
+      - [applies_to, SYS:Wet]
+      - [applies_to, SYS:Dry]
+      - [applies_to, SYS:Vacuum]
+
+  - id: CL:NFTC103-2-5-15
+    class: Clause
+    label: "NFTC 103 2.5.15 — 지하주차장 습식과 예외 방식의 조건"
+    label_en: "NFTC 103 2.5.15 — wet systems in underground car parks and conditions of the exception"
+    aliases: ["지하주차장 습식 예외", "헤드 작동 개방 방식"]
+    summary: "지하주차장의 스프링클러설비는 습식으로 해야 합니다. 헤드 작동만으로도 유수검지장치가 개방되는 방식을 쓰려면 시험장치를 유수검지장치에서 가장 먼 가지배관 끝에 연결하고, 시험밸브를 완전히 연 때부터 1분 이내에 물이 방사되어야 합니다."
+    props: {cite: "NFTC 103 2.5.15", required_system: "wet", exception_test_connection: "유수검지장치에서 가장 먼 가지배관의 끝", exception_water_delivery_max_s: 60}
+    source: {title: "NFTC 103 2.5.15", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [based_on, CL:NFPC103-8-15]
+      - [applies_to, SPACE:Underground-Carpark]
+      - [requires, SYS:Wet]
+      - [constrains, COMP:Test-Connection]
+
+  - id: CL:NFTC103-2-6-3
+    class: Clause
+    label: "NFTC 103 2.6.3 — 준비작동식·일제개방밸브의 작동과 교차회로"
+    label_en: "NFTC 103 2.6.3 — operation of pre-action and deluge valves, cross-zoned detection"
+    aliases: ["교차회로", "교차회로방식", "cross-zoning"]
+    summary: "준비작동식유수검지장치와 일제개방밸브는 담당구역 화재감지기의 동작으로 개방되고, 화재감지회로는 교차회로방식(인접한 2 이상의 감지기가 동시에 감지할 때 개방)으로 하며, 밸브 인근에서 수동기동으로도 열 수 있어야 합니다. 배관에 누설경보용 물·압축공기를 채운 경우, 부압식 설비, NFTC 203 2.4.1 단서의 감지기를 쓴 경우는 교차회로를 쓰지 않을 수 있습니다."
+    props: {cite: "NFTC 103 2.6.3, 2.6.1.2", nfpc_equivalent: "NFPC 103 제9조③"}
+    source: {title: "NFTC 103 2.6.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, SYS:Preaction]
+      - [applies_to, SYS:Deluge]
+      - [constrains, COMP:Preaction-Valve]
+      - [constrains, COMP:Deluge-Valve]
+
+  - id: CL:NFTC103-2-7-1
+    class: Clause
+    label: "NFTC 103 2.7.1 — 헤드 설치 부분(폭 1.2 m 초과 덕트·선반 포함)"
+    label_en: "NFTC 103 2.7.1 — where heads are installed (incl. ducts and shelves wider than 1.2 m)"
+    aliases: ["덕트 하부 헤드", "폭 1.2 m 덕트", "선반 하부 헤드"]
+    summary: "헤드는 천장·반자·천장과 반자 사이·덕트·선반 기타 이와 유사한 부분에 설치하며, 덕트·선반 등은 폭이 1.2 m를 초과하는 것에 한합니다. 따라서 폭 1.2 m를 넘는 덕트·선반은 그 아래를 담당하는 헤드가 필요합니다. 폭 9 m 이하인 실내는 측벽에 설치할 수 있습니다."
+    props: {cite: "NFTC 103 2.7.1", width_limit_m: 1.2, sidewall_room_width_max_m: 9, nfpc_equivalent: "NFPC 103 제10조①"}
+    source: {title: "NFTC 103 2.7.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, COND:Duct-Below]
+      - [applies_to, SPACE:Obstructed-Ceiling]
+      - [mitigates, PHEN:SprayShadow]
+
+  - id: CL:NFTC103-2-7-3
+    class: Clause
+    label: "NFTC 103 2.7.3 — 헤드까지의 수평거리(2.1 / 2.3 / 1.7 m)"
+    label_en: "NFTC 103 2.7.3 — horizontal distance to a head (2.1 / 2.3 / 1.7 m)"
+    aliases: ["수평거리", "horizontal distance"]
+    summary: "각 부분에서 하나의 헤드까지의 수평거리는 2.1 m 이하이며, 무대부·특수가연물 장소는 1.7 m 이하(2.7.3.1), 내화구조는 2.3 m 이하이나 전기차 충전구역은 제외됩니다(2.7.3.2). 종전의 별도 항목(2.7.3.4)은 2026년 3월 1일 삭제되었습니다."
+    props: {cite: "NFTC 103 2.7.3", limit_m: 2.1, special_combustibles_limit_m: 1.7, fire_resistive_limit_m: 2.3, ev_zone_relaxation: false}
+    source: {title: "NFTC 103 2.7.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [based_on, CL:NFPC103-10-3]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [applies_to, COND:Fire-Resistive]
+      - [applies_to, COND:Other-Structure]
+      - [applies_to, COND:Special-Combustibles]
+
+  - id: CL:NFTC103-2-7-5
+    class: Clause
+    label: "NFTC 103 2.7.5 — 조기반응형 헤드 설치 장소(전기차 충전구역 포함)"
+    label_en: "NFTC 103 2.7.5 — places requiring quick-response heads (incl. EV charging zones)"
+    aliases: ["조기반응형 설치 장소"]
+    summary: "공동주택·노유자시설의 거실, 오피스텔·숙박시설의 침실, 병원·의원의 입원실, 전기차 충전구역에는 조기반응형 스프링클러헤드를 설치해야 합니다."
+    props: {cite: "NFTC 103 2.7.5(4)", head_type: "quick-response"}
+    source: {title: "NFTC 103 2.7.5", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [based_on, CL:NFPC103-10-5-4]
+      - [applies_to, SPACE:EV-Charging-Zone]
+      - [requires, COMP:Head-Quick-Response]
+
+  - id: CL:NFTC103-2-7-6
+    class: Clause
+    label: "NFTC 103 2.7.6 — 최고 주위온도에 따른 표시온도(표 2.7.6)"
+    label_en: "NFTC 103 2.7.6 — temperature rating by maximum ambient temperature (table 2.7.6)"
+    aliases: ["표시온도 선정", "최고 주위온도"]
+    summary: "폐쇄형 헤드는 설치장소의 평상시 최고 주위온도에 따라 표 2.7.6의 표시온도로 설치합니다. 39 °C 미만이면 79 °C 미만, 39–64 °C이면 79–121 °C, 64–106 °C이면 121–162 °C, 106 °C 이상이면 162 °C 이상이며, 높이 4 m 이상인 공장은 121 °C 이상으로 할 수 있습니다."
+    props:
+      cite: "NFTC 103 2.7.6, 표 2.7.6"
+      rating_table:
+        - {ambient_below_C: 39, rating: "79 °C 미만"}
+        - {ambient_from_C: 39, ambient_below_C: 64, rating: "79 °C 이상 121 °C 미만"}
+        - {ambient_from_C: 64, ambient_below_C: 106, rating: "121 °C 이상 162 °C 미만"}
+        - {ambient_from_C: 106, rating: "162 °C 이상"}
+      factory_4m_option_C: 121
+      nfpc_equivalent: "NFPC 103 제10조⑥"
+    source: {title: "NFTC 103 2.7.6, 표 2.7.6", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [constrains, COMP:Head-Closed]
+
+  - id: CL:NFTC103-2-7-7
+    class: Clause
+    label: "NFTC 103 2.7.7 — 헤드의 설치 방법"
+    label_en: "NFTC 103 2.7.7 — how heads are installed"
+    aliases: ["헤드 설치 방법"]
+    summary: "헤드 주위 살수 공간(2.7.7.1), 부착면과의 거리(2.7.7.2), 살수 방해물 하부 설치(2.7.7.3), 반사판 방향, 경사 천장, 연소할 우려가 있는 개구부, 상향식 헤드(2.7.7.7), 측벽형 헤드(2.7.7.8), 차폐판(2.7.7.9)을 정하는 항입니다."
+    props: {cite: "NFTC 103 2.7.7", nfpc_equivalent: "NFPC 103 제10조⑦"}
+    source: {title: "NFTC 103 2.7.7", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [constrains, COMP:Sprinkler-Head]
+
+  - id: CL:NFTC103-2-7-7-1
+    class: Clause
+    label: "NFTC 103 2.7.7.1 — 헤드 주위 살수 공간 60 cm(벽 10 cm)"
+    label_en: "NFTC 103 2.7.7.1 — 60 cm clear space around a head (10 cm from walls)"
+    aliases: ["살수 공간 60 cm", "반경 60 cm", "벽 10 cm"]
+    summary: "살수가 방해되지 않도록 헤드로부터 반경 60 cm 이상의 공간을 보유해야 합니다. 다만 벽과 헤드 사이의 공간은 10 cm 이상으로 합니다."
+    props: {cite: "NFTC 103 2.7.7.1", clear_radius_m: 0.6, wall_clear_m: 0.1}
+    source: {title: "NFTC 103 2.7.7.1", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, CL:NFTC103-2-7-7]
+      - [applies_to, COND:Column-Adjacent]
+      - [applies_to, COND:Wall-Adjacent]
+      - [mitigates, PHEN:SprayShadow]
+
+  - id: CL:NFTC103-2-7-7-2
+    class: Clause
+    label: "NFTC 103 2.7.7.2 — 헤드와 부착면 거리 30 cm 이하"
+    label_en: "NFTC 103 2.7.7.2 — head to mounting surface 30 cm or less"
+    aliases: ["부착면 30 cm", "천장 아래 30 cm"]
+    summary: "헤드와 부착면(상향식 헤드는 직상부의 천장·반자 등)과의 거리는 30 cm 이하로 해야 합니다. 보 인접 헤드는 2.7.8의 표와 55 cm 예외를 따릅니다."
+    props: {cite: "NFTC 103 2.7.7.2", limit_m: 0.3}
+    source: {title: "NFTC 103 2.7.7.2", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, CL:NFTC103-2-7-7]
+      - [constrains, COMP:Head-Closed]
+      - [mitigates, PHEN:ResponseLag]
+
+  - id: CL:NFTC103-2-7-7-3
+    class: Clause
+    label: "NFTC 103 2.7.7.3 — 살수 방해물 하부 설치(폭 3배 이격 예외)"
+    label_en: "NFTC 103 2.7.7.3 — heads below obstructions unless 3× the obstruction width away"
+    aliases: ["장애물 하부 헤드", "3배 이격", "살수 방해물"]
+    summary: "배관·행거·조명기구 등 살수를 방해하는 것이 있으면 2.7.7.1과 2.7.7.2에도 불구하고 그 아래에 헤드를 설치하여 살수에 장애가 없도록 해야 합니다. 헤드와 장애물의 이격거리를 장애물 폭의 3배 이상 확보한 경우는 예외입니다."
+    props: {cite: "NFTC 103 2.7.7.3", exception_spacing_factor: 3, obstructions: ["배관", "행거", "조명기구"]}
+    source: {title: "NFTC 103 2.7.7.3", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, CL:NFTC103-2-7-7]
+      - [applies_to, SPACE:Obstructed-Ceiling]
+      - [applies_to, COND:Pipe-Obstruction]
+      - [mitigates, PHEN:SprayShadow]
+
+  - id: CL:NFTC103-2-7-7-7
+    class: Clause
+    label: "NFTC 103 2.7.7.7 — 습식·부압식 외 설비의 상향식 헤드"
+    label_en: "NFTC 103 2.7.7.7 — upright heads in systems other than wet and vacuum"
+    aliases: ["상향식 헤드 의무", "드라이펜던트 예외"]
+    summary: "습식·부압식 외의 설비에는 상향식 헤드를 설치해야 합니다. 드라이펜던트 헤드를 쓰는 경우, 설치장소에 동파 우려가 없는 경우, 개방형 헤드를 쓰는 경우는 예외입니다."
+    props: {cite: "NFTC 103 2.7.7.7", exceptions: ["드라이펜던트스프링클러헤드 사용", "동파 우려가 없는 장소", "개방형스프링클러헤드 사용"], nfpc_equivalent: "NFPC 103 제10조⑦3호"}
+    source: {title: "NFTC 103 2.7.7.7", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, CL:NFTC103-2-7-7]
+      - [applies_to, SYS:Dry]
+      - [applies_to, SYS:Preaction]
+      - [requires, COMP:Head-Upright]
+      - [mitigates, PHEN:Freezing]
+
+  - id: CL:NFTC103-2-7-7-9
+    class: Clause
+    label: "NFTC 103 2.7.7.9 — 차폐판"
+    label_en: "NFTC 103 2.7.7.9 — water shields"
+    aliases: ["차폐판 설치", "water shield"]
+    summary: "상부에 설치된 헤드의 방출수에 따라 감열부에 영향을 받을 우려가 있는 헤드에는 방출수를 차단할 수 있는 유효한 차폐판을 설치해야 합니다. 덕트 상·하부나 랙 단처럼 헤드가 위아래로 놓이는 배치에 적용됩니다."
+    props: {cite: "NFTC 103 2.7.7.9"}
+    source: {title: "NFTC 103 2.7.7.9", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, CL:NFTC103-2-7-7]
+      - [based_on, CL:NFPC103-10-7-5]
+      - [applies_to, COND:Stacked-Heads]
+      - [requires, COMP:Water-Shield]
+      - [mitigates, PHEN:DropletImpingement]
+
+  - id: CL:NFTC103-2-7-8
+    class: Clause
+    label: "NFTC 103 2.7.8 — 보와 가장 가까운 헤드(표 2.7.8)"
+    label_en: "NFTC 103 2.7.8 — heads nearest to a beam (table 2.7.8)"
+    aliases: ["보 인접 헤드", "보 하단"]
+    summary: "보와 가장 가까운 헤드는 반사판 중심과 보의 수평거리에 따라 반사판과 보 하단의 수직거리를 정합니다: 0.75 m 미만은 보 하단보다 낮게, 0.75–1 m는 0.1 m 미만, 1–1.5 m는 0.15 m 미만, 1.5 m 이상은 0.3 m 미만입니다. 천장에서 보 하단까지 55 cm를 넘고 보 측면에서 헤드까지가 헤드 간격의 1/2 이하이면 부착면 거리를 55 cm 이하로 할 수 있습니다."
+    props:
+      cite: "NFTC 103 2.7.8, 표 2.7.8"
+      beam_table:
+        - {horizontal_below_m: 0.75, vertical: "보의 하단보다 낮을 것"}
+        - {horizontal_from_m: 0.75, horizontal_below_m: 1.0, vertical_below_m: 0.1}
+        - {horizontal_from_m: 1.0, horizontal_below_m: 1.5, vertical_below_m: 0.15}
+        - {horizontal_from_m: 1.5, vertical_below_m: 0.3}
+      deep_beam_attach_max_m: 0.55
+      nfpc_equivalent: "NFPC 103 제10조⑧"
+    source: {title: "NFTC 103 2.7.8, 표 2.7.8", ref: "국립소방연구원공고 제2026-35호(2026.7.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000281674", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFTC103]
+      - [applies_to, COND:Beam-Adjacent]
+      - [mitigates, PHEN:SprayShadow]
+
+  # ── NFPC 203 조항 ───────────────────────────────────────────────────
+  - id: CL:NFPC203-EV-Analog
+    class: Clause
+    label: "NFPC 203 제7조② — 지하주차장 전기차 충전구역 아날로그방식 연기감지기"
+    label_en: "NFPC 203 art.7(2) — analogue smoke detectors in EV charging zones of underground car parks"
+    aliases: ["전기차 충전구역 감지기", "아날로그식 감지기", "아날로그방식 연기감지기"]
+    summary: "계단·복도 등과 함께 전기자동차 충전구역(지하주차장에 한함)에는 연기감지기를 설치해야 하며, 이 경우 아날로그방식으로 합니다. 기술기준 NFTC 203 2.4.2.6에 같은 내용이 있고, NFTC 203 2.4.2 단서는 교차회로방식에 따른 감지기 또는 2.4.1 단서에 따른 감지기가 설치된 장소를 제외합니다(NFPC 203 제7조②에는 이 단서가 없음). 2026.3.1 시행이며, 그 전에 건축허가 등을 신청·신고하거나 착공신고를 한 대상은 종전 기준을 따릅니다(부칙 <제2025-26호> 제2조)."
+    props: {cite: "NFPC 203 제7조②", nftc_equivalent: "NFTC 203 2.4.2.6 (국립소방연구원공고 제2026-10호)", nftc_proviso: "NFTC 203 2.4.2 단서 — 교차회로방식에 따른 감지기가 설치된 장소 또는 2.4.1 단서에 따른 감지기가 설치된 장소에는 그렇지 않다", detector: "smoke", detector_mode: "analog", scope: "전기자동차 충전구역(지하주차장에 한함)", effective: "2026-03-01", transitional: "시행 전 건축허가 등 신청·신고 또는 착공신고 대상은 종전 기준(부칙 <제2025-26호> 제2조)"}
+    source: {title: "NFPC 203 제7조②, 부칙 <제2025-26호>; NFTC 203 2.4.2(단서)·2.4.2.6", ref: "소방청고시 제2025-26호(2025.12.24 일부개정, 2026.3.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000269850", retrieved: "2026-12-07", status: verified, note: "NFTC 203 확인 판: https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000275086"}
+    rel:
+      - [part_of, REG:NFPC203]
+      - [applies_to, SPACE:EV-Charging-Zone-UG]
+      - [requires, COMP:Smoke-Detector-Analog]
+
+  # ── NFPC 609 조항 ───────────────────────────────────────────────────
+  - id: CL:NFPC609-7-1
+    class: Clause
+    label: "NFPC 609 제7조① — 창고시설 스프링클러설비 설치 방식"
+    label_en: "NFPC 609 art.7(1) — sprinkler arrangement in warehouses"
+    aliases: ["창고 라지드롭", "랙 3 m마다", "인랙 헤드"]
+    summary: "창고시설의 스프링클러설비는 라지드롭형 헤드를 습식으로 설치하며, 냉동·냉장창고와 상시 근무자가 없어 난방하지 않는 창고는 건식으로 할 수 있습니다. 랙식 창고는 이에 더해 라지드롭형 헤드를 랙 높이 3 m 이하마다 설치하고(수평거리 15 cm 이상의 송기공간이 있으면 송기공간에 설치 가능), 천장 높이 13.7 m 이하 랙식 창고는 화재조기진압용 설비로 할 수 있습니다."
+    props: {cite: "NFPC 609 제7조①1–4호", head: "large-drop", required_system: "wet", dry_allowed: ["냉동창고·영하 냉장창고", "상시 근무자가 없어 난방하지 않는 창고"], rack_tier_interval_max_m: 3, flue_space_min_m: 0.15, esfr_ceiling_max_m: 13.7}
+    source: {title: "NFPC 609 제7조①", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC609]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, SPACE:Rack-Warehouse]
+      - [applies_to, COND:Rack-Tier]
+      - [requires, COMP:Head-Large-Drop]
+      - [requires, SYS:Wet]
+
+  - id: CL:NFPC609-7-2
+    class: Clause
+    label: "NFPC 609 제7조②–④ — 창고 수원·송수량·가지배관 헤드 수"
+    label_en: "NFPC 609 art.7(2)–(4) — warehouse water storage, pump flow and heads per branch line"
+    aliases: ["창고 송수량 160 L/min", "창고 수원 3.2 m3"]
+    summary: "수원은 라지드롭형 헤드가 가장 많은 방호구역의 설치개수(30개 이상이면 30개)에 3.2 m³(랙식 창고 9.6 m³)를 곱한 양 이상입니다. 송수량은 0.1 MPa에서 160 L/min 이상 방수하는 기준개수의 모든 헤드 방수량 이상이며, 한쪽 가지배관의 헤드는 4개 이하입니다(화재조기진압용 설비는 해당 기준에 따름)."
+    props: {cite: "NFPC 609 제7조②③④", per_head_m3: 3.2, rack_per_head_m3: 9.6, design_heads_max: 30, q_head_Lmin: 160, q_head_at_MPa: 0.1, heads_per_branch_side_max: 4}
+    source: {title: "NFPC 609 제7조②~④", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC609]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, COND:Water-Supply]
+      - [constrains, COMP:Head-Large-Drop]
+
+  - id: CL:NFPC609-7-5
+    class: Clause
+    label: "NFPC 609 제7조⑤ — 창고 라지드롭형 헤드의 수평거리"
+    label_en: "NFPC 609 art.7(5) — horizontal distance of large-drop heads in warehouses"
+    aliases: ["창고 수평거리"]
+    summary: "라지드롭형 헤드의 수평거리는 특수가연물을 저장·취급하는 창고 1.7 m 이하, 그 밖의 창고 2.1 m(내화구조는 2.3 m) 이하입니다. 랙식 창고의 수평거리는 이 고시 시행과 함께 NFPC 103에서 삭제되어 이 조항을 따릅니다."
+    props: {cite: "NFPC 609 제7조⑤1호", limit_m: 2.1, fire_resistive_limit_m: 2.3, special_combustibles_limit_m: 1.7}
+    source: {title: "NFPC 609 제7조⑤", ref: "소방청고시 제2023-39호(2023.10.6 제정, 2024.1.1 시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000229924", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:NFPC609]
+      - [applies_to, SPACE:Warehouse]
+      - [applies_to, COND:Fire-Resistive]
+      - [applies_to, COND:Other-Structure]
+      - [applies_to, COND:Special-Combustibles]
+
+  # ── 스프링클러헤드 형식승인 기준 ───────────────────────────────────
+  - id: CL:SprHead-TA-2
+    class: Clause
+    label: "헤드 형식승인 기준 제2조 — 감열체·표시온도·RTI 등 정의"
+    label_en: "Head type-approval standard art.2 — definitions (heat-responsive element, rating, RTI)"
+    aliases: ["감열체 정의", "퓨지블링크 정의", "유리벌브 정의", "RTI 정의"]
+    summary: "감열체(열로 파괴·용해되어 방수구를 여는 부분), 퓨지블링크(이융성 금속·물질로 조립된 감열체), 유리벌브(유리구 안에 액체를 봉한 감열체), 표시온도, 반응시간지수(RTI, 단위 (m·s)^0.5), 화재조기진압용·라지드롭형·건식 헤드를 정의합니다. 표시온도 75 °C 미만 헤드의 최고주위온도는 39 °C로 봅니다."
+    props: {cite: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조", rti_unit: "(m·s)^0.5", max_ambient_for_rating_below_75C_C: 39}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제2조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:SprHead-TA]
+      - [constrains, COMP:Heat-Responsive-Element]
+
+  - id: CL:SprHead-TA-13
+    class: Clause
+    label: "헤드 형식승인 기준 제13조 — RTI에 따른 표준·특수·조기반응 구분"
+    label_en: "Head type-approval standard art.13 — standard / special / quick response by RTI"
+    aliases: ["표준반응 RTI", "조기반응 RTI 50", "반응 구분"]
+    summary: "헤드의 반응시간지수(RTI)는 표준반응 80 초과 350 이하, 특수반응 50 초과 80 이하, 조기반응 50 이하여야 합니다(단위 (m·s)^0.5). 화재조기진압용 헤드는 제16조에 따라 표준방향 20–36, 최악의 방향 138 이하입니다."
+    props: {cite: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제13조, 제16조", standard_rti_min_exclusive: 80, standard_rti_max: 350, special_rti_min_exclusive: 50, special_rti_max: 80, quick_rti_max: 50, esfr_rti_min: 20, esfr_rti_max: 36, esfr_rti_worst_max: 138}
+    source: {title: "스프링클러헤드의 형식승인 및 제품검사의 기술기준 제13조·제16조", ref: "소방청고시 제2026-2호(2026.2.2 일부개정·시행)", url: "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000274130", retrieved: "2026-12-07", status: verified}
+    rel:
+      - [part_of, REG:SprHead-TA]
+      - [constrains, COMP:Head-Quick-Response]
+      - [constrains, COMP:Head-Standard-Response]
+      - [constrains, COMP:Head-ESFR]
+
+  # ── NFPA 13 (참고) ───────────────────────────────────────────────────
+  - id: CL:NFPA13-SPACING
+    class: Clause
+    label: "NFPA 13 — 표준 살수형 헤드 간 최소거리 1.8 m(6 ft)"
+    label_en: "NFPA 13 — minimum 1.8 m (6 ft) between standard spray sprinklers"
+    aliases: ["헤드 간 최소거리", "1.8 m", "6 ft", "cold soldering"]
+    summary: "표준 살수형 헤드 사이를 차폐(baffle) 없이 1.8 m(6 ft) 이상 띄우도록 하는 널리 알려진 규정입니다. 먼저 열린 헤드의 물이 이웃 헤드를 적셔 작동을 막는 스키핑(cold soldering)을 막기 위한 것이며, 국내 기준에는 같은 수치가 없으므로 적용 전 해당 판 원문을 확인하십시오."
+    props: {cite: "NFPA 13 (standard spray sprinklers, minimum distance between sprinklers)", min_spacing_m: 1.8, min_spacing_ft: 6, exception: "baffle(차폐) 설치 등 원문 조건"}
+    source: {title: "NFPA 13", ref: "NFPA 13 — 헤드 간 최소거리 6 ft(판·조항 번호 확인 필요)", retrieved: "2026-12-07", status: verify-recommended}
+    rel:
+      - [part_of, REG:NFPA13]
+      - [mitigates, PHEN:Skipping]
+      - [constrains, COMP:Head-Closed]

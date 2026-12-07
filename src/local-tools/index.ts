@@ -6,6 +6,9 @@ import { connectionStatus } from "./connection.js";
 import { drawingIntake } from "./drawing-intake.js";
 import { getRules, knowledgeSearch } from "./knowledge-tools.js";
 import { meshAdvisor } from "./mesh-advisor.js";
+import { ontoCheckLayout } from "./onto-check.js";
+import { ONTO_READ_TOOLS } from "./onto-read.js";
+import { ONTO_WRITE_TOOLS } from "./onto-write.js";
 import { planCheck } from "./plan-check.js";
 import { projectSummary, runSimulation } from "./project.js";
 import type { LocalTool } from "./types.js";
@@ -22,6 +25,10 @@ export const LOCAL_TOOLS: LocalTool[] = [
   callTool,
   projectSummary,
   runSimulation,
+  // domain ontology packs (listed in both profiles)
+  ...ONTO_READ_TOOLS,
+  ontoCheckLayout,
+  ...ONTO_WRITE_TOOLS,
 ];
 
 export function localToolsFor(profile: Profile): LocalTool[] {

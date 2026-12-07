@@ -1,0 +1,39 @@
+# 10_rules.yaml — synthetic rules exercising optional layout-check params (fictional values, tests only).
+module: rules
+nodes:
+  # grid_m below the engineering minimum: raised to 0.01 m, then coarsened to the sample budget on a large area
+  - id: RULE:LX-COV-FINE
+    class: DesignRule
+    label: "수평거리 2.3 m (세밀 격자)"
+    label_en: "horizontal distance ≤ 2.3 m (fine grid)"
+    summary: "격자 간격 하한과 표본 한도를 시험하는 가상 규칙입니다."
+    props: {statement: "모든 지점에서 가장 가까운 헤드까지의 수평거리는 2.3 m 이하로 한다.", params: {limit_m: 2.3, grid_m: 0.001}, severity: error, check: coverage}
+    source: {title: "시험용 가상 기준 1", status: draft}
+
+  # another system is allowed under conditions: REVIEW (not FAIL) with the statement
+  - id: RULE:LX-SYS-REVIEW
+    class: DesignRule
+    label: "습식 원칙(단서 있음)"
+    label_en: "wet system unless the conditions allow another"
+    summary: "습식이 원칙이고 다른 방식은 단서 조건을 확인하는 가상 규칙입니다."
+    props: {statement: "설비는 습식으로 한다. 다만 동결 우려가 있으면 건식으로 할 수 있다.", params: {system: wet, otherwise: review}, severity: error, check: system_type}
+    source: {title: "시험용 가상 기준 2", status: draft}
+
+  # heads under a duct / shelf / beam are measured from its underside; the alias also names a demo condition's label
+  - id: RULE:LX-ATT-UNDER
+    class: DesignRule
+    label: "부착면 0.3 m (덕트·선반·보 하부 포함)"
+    label_en: "mounting surface ≤ 0.3 m (also under ducts, shelves, beams)"
+    aliases: ["덕트 하부"]
+    summary: "덕트·선반·보 아래 헤드는 그 하면에서 재는 가상 규칙입니다."
+    props: {statement: "헤드와 부착면(덕트·선반·보 아래에서는 그 하면) 사이는 0.3 m 이하로 한다.", params: {max_m: 0.3, review_under_kinds: [duct, shelf, beam]}, severity: error, check: attach}
+    source: {title: "시험용 가상 기준 3", status: draft}
+
+  # obstacles wider than 1.0 m are left to the duct rule
+  - id: RULE:LX-OBS-DEFER
+    class: DesignRule
+    label: "장애물 폭 3배 (1.0 m 초과는 덕트 규칙)"
+    label_en: "3 × obstacle width (over 1.0 m: duct rule)"
+    summary: "넓은 장애물을 덕트 규칙으로 넘기는 가상 규칙입니다."
+    props: {statement: "헤드는 장애물 아래에 두거나 장애물 폭의 3배 이상 떨어뜨린다. 폭 1.0 m 초과 장애물은 덕트 기준에 따른다.", params: {spacing_factor: 3, defer_wider_than_m: 1.0}, severity: error, check: obstruction}
+    source: {title: "시험용 가상 기준 4", status: draft}

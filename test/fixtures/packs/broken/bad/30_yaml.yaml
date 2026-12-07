@@ -1,0 +1,5 @@
+module: broken
+nodes:
+  - id: PHEN:Broken
+    label: "닫히지 않은 따옴표
+    class: Phenomenon

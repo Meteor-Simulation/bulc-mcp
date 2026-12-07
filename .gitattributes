@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
+# Windows batch files keep CRLF (cmd.exe mis-parses labels in LF-only files)
+*.cmd text eol=crlf

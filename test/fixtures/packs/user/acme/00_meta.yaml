@@ -1,0 +1,14 @@
+# 00_meta.yaml — synthetic company pack for tests (fictional company "Acme").
+module: meta
+meta:
+  id: acme
+  title: "에이크미 사내 기준"
+  title_en: "Acme in-house rules"
+  version: "0.1.0"
+  namespace: "urn:example:acme#"
+  prefix: acme
+  requires: [demo]
+classes:
+  TestReport: {prefix: TREP, label: "시험 보고서", label_en: "Test report", group: evidence}
+relations:
+  verifies: {label: "검증", label_en: "verifies", inverse: verified_by}

@@ -1,6 +1,8 @@
 // Test helpers: a stand-in for the BULC app bridge and an MCP client that talks to the built server.
+import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -92,6 +94,16 @@ export function freePort() {
   });
 }
 
+let ontologyDir = null;
+/** One empty user-pack folder per test process, so servers never read the real profile's ontology packs. */
+function testOntologyDir() {
+  if (!ontologyDir) {
+    ontologyDir = fs.mkdtempSync(path.join(os.tmpdir(), "bulc-mcp-test-onto-"));
+    process.once("exit", () => fs.rmSync(ontologyDir, { recursive: true, force: true }));
+  }
+  return ontologyDir;
+}
+
 export async function connect(env = {}) {
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -105,6 +117,7 @@ export async function connect(env = {}) {
       BULC_MCP_WATCH_MS: "0",
       BULC_BRIDGE_PORT: "",
       BULC_BRIDGE_HOST: "",
+      BULC_MCP_ONTOLOGY_DIR: testOntologyDir(),
       ...env,
     },
     stderr: "pipe",

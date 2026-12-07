@@ -1,0 +1,10 @@
+{
+	// Synthetic Cursor MCP configuration for the set-up tests (tabs, comments, a trailing comma).
+	"mcpServers": {
+		/* first server */
+		"alpha": { "command": "alpha-server", "args": ["--x"] },
+		"beta": {
+			"url": "https://mcp.example.com/sse", // remote server
+		},
+	},
+}

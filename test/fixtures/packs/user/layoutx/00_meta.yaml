@@ -1,0 +1,10 @@
+# 00_meta.yaml — synthetic user pack for the layout checker tests: rule params the demo pack does not use (values are fictional).
+module: meta
+meta:
+  id: layoutx
+  title: "배치 검사 시험 팩"
+  title_en: "layout checker test pack"
+  version: "0.1.0"
+  namespace: "urn:example:layoutx#"
+  prefix: layoutx
+  requires: [demo]

@@ -28,11 +28,35 @@ import { listResources, listResourceTemplates, readResource } from "./knowledge/
 import { Knowledge } from "./knowledge/store.js";
 import { localDefs, localToolsFor } from "./local-tools/index.js";
 import type { Ctx } from "./local-tools/types.js";
+import { OntologyStore } from "./ontology/store.js";
+import { oneLine } from "./ontology/text.js";
 import { readPackageVersion } from "./paths.js";
 import { fromAppReply, text, type ToolResult } from "./results.js";
 import { closest } from "./schema-check.js";
 
 const log = (...a: unknown[]) => console.error("[bulc-mcp]", ...a);
+
+// Sub-commands (set-up of AI clients, self-check, ontology pack import) run instead of the MCP server:
+//   bulc-mcp setup | uninstall | doctor | import-pack | --help | --version
+const SUBCOMMANDS = new Set(["setup", "uninstall", "doctor", "import-pack", "help", "--help", "-h", "--version", "-v"]);
+const firstArg = process.argv[2];
+if (SUBCOMMANDS.has(firstArg ?? "")) {
+  const { runCli } = await import("./setup/cli.js");
+  process.exit(await runCli(process.argv.slice(2)));
+}
+// A mistyped sub-command ("bulc-mcp stup") or option ("bulc-mcp --hlep") must not start the MCP server and wait silently
+// on stdin: the help goes to stderr (stdout stays empty) and the exit code is 1. The server itself takes no arguments:
+// no argument (or an empty one) starts it.
+if (firstArg !== undefined && firstArg !== "") {
+  const { helpText } = await import("./setup/cli.js");
+  const option = firstArg.startsWith("-");
+  const shown = oneLine(firstArg).slice(0, 40);
+  const near = closest(firstArg, [...SUBCOMMANDS].filter((c) => c.startsWith("-") === option), 1);
+  console.error(
+    `bulc-mcp: ${option ? "알 수 없는 옵션 / unknown option" : "알 수 없는 명령 / unknown command"}: ${shown}${near.length ? ` — ${near[0]} 을(를) 뜻하셨나요? / did you mean ${near[0]}?` : ""}\n\n${helpText(readPackageVersion())}`,
+  );
+  process.exit(1);
+}
 
 const VERSION = readPackageVersion();
 const cfg = loadConfig();
@@ -44,6 +68,11 @@ const localByName = new Map(locals.map((t) => [t.def.name, t]));
 const snapshot = loadSnapshot();
 const knowledge = Knowledge.load(snapshot.tools.map((t) => ({ name: t.name, description: t.description, category: t.category })));
 const catalog = new Catalog(cfg, bridge, knowledge, () => localDefs(cfg.profile), snapshot);
+// Domain ontology packs: built-in knowledge/packs + user packs (BULC_MCP_ONTOLOGY_DIR or <config dir>/BULC-MCP/ontology),
+// read lazily on first use. Rules may name app tools (snapshot) and local tools, and BULC knowledge rules.
+const onto = OntologyStore.open({
+  refs: { tools: [...snapshot.tools.map((t) => t.name), ...locals.map((t) => t.def.name)], rules: knowledge.rules.map((r) => r.id) },
+});
 
 async function forward(name: string, args: Record<string, unknown>): Promise<ToolResult> {
   if (cfg.hideTools.has(name)) return text(`'${name}' 은 이 서버 설정(BULC_MCP_HIDE_TOOLS)으로 숨겨져 있습니다 / hidden by BULC_MCP_HIDE_TOOLS.`, true);
@@ -66,7 +95,7 @@ async function forward(name: string, args: Record<string, unknown>): Promise<Too
   }
 }
 
-const ctx: Ctx = { cfg, bridge, catalog, knowledge, version: VERSION, forward };
+const ctx: Ctx = { cfg, bridge, catalog, knowledge, onto, version: VERSION, forward };
 
 const server = new Server(
   { name: "bulc-mcp", title: "BULC", version: VERSION, websiteUrl: "https://github.com/Meteor-Simulation/bulc-mcp" },
@@ -100,7 +129,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: listResources(knowledge) }));
 server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({ resourceTemplates: listResourceTemplates() }));
 server.setRequestHandler(ReadResourceRequestSchema, async (request) => ({
-  contents: [await readResource(request.params.uri, knowledge, catalog, bridge)],
+  contents: [await readResource(request.params.uri, knowledge, catalog, bridge, onto)],
 }));
 server.setRequestHandler(ListPromptsRequestSchema, async () => ({ prompts: listPrompts(knowledge) }));
 server.setRequestHandler(GetPromptRequestSchema, async (request) => getPrompt(knowledge, request.params.name, (request.params.arguments ?? {}) as Record<string, string>));

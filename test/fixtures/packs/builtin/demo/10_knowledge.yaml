@@ -1,0 +1,58 @@
+# Synthetic knowledge nodes for tests (fictional code "Demo Code").
+module: knowledge
+nodes:
+  - id: REG:DEMO-CODE
+    class: Regulation
+    label: "데모 화재안전기준"
+    label_en: "Demo fire code"
+    summary: "테스트용 가상 기준입니다."
+    source: {title: "Demo Code", status: verified}
+
+  - id: CL:DEMO-5-1
+    class: Clause
+    label: "헤드 수평거리 조항"
+    label_en: "head horizontal distance clause"
+    summary: "모든 지점에서 헤드까지의 수평거리를 제한하는 가상 조항입니다."
+    source: {title: "Demo Code 5(1)", status: verified}
+    rel:
+      - [part_of, REG:DEMO-CODE]
+
+  - id: CL:DEMO-5-2
+    class: Clause
+    label: "살수 공간 조항"
+    label_en: "clear space clause"
+    summary: "헤드 주위 장애물 이격을 정하는 가상 조항입니다."
+    source: {title: "Demo Code 5(2)", status: verify-recommended}
+    rel:
+      - [part_of, REG:DEMO-CODE]
+
+  - id: PAPER:Demo-2020
+    class: Paper
+    label: "가상 스키핑 실험 논문"
+    label_en: "fictional skipping experiment"
+    summary: "가까운 헤드가 서로를 적셔 작동이 늦어지는 현상을 다룬 가상 논문입니다."
+    source: {title: "Demo Journal 2020", status: verify-recommended}
+
+  - id: PHEN:Skip-Effect
+    class: Phenomenon
+    label: "스키핑 현상"
+    label_en: "skipping"
+    aliases: ["헤드 건너뜀"]
+    summary: "먼저 작동한 헤드의 물이 이웃 헤드의 감열부를 식혀 작동을 늦추는 현상입니다."
+    source: {title: "Demo Journal 2020", status: verify-recommended}
+    rel:
+      - [cites, PAPER:Demo-2020]
+
+  - id: PROD:BULC
+    class: Product
+    label: "BULC"
+    label_en: "BULC"
+    summary: "화재·스프링클러 해석 프로그램입니다."
+    source: {title: "BULC", status: verified}
+
+  - id: COMP:Closed-Head
+    class: Component
+    label: "폐쇄형 헤드"
+    label_en: "closed head"
+    summary: "감열부가 있어 열에 반응해 열리는 헤드입니다."
+    source: {title: "Demo Code", status: verified}

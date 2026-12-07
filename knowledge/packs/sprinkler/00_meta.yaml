@@ -1,0 +1,81 @@
+# 00_meta.yaml — 스프링클러 온톨로지 팩의 어휘(클래스·관계·출처 상태) / vocabulary of the sprinkler ontology pack
+# 다른 팩(사용자 팩)은 이 어휘를 그대로 쓰고, 자기 meta 에서 클래스·관계를 더할 수 있습니다.
+module: meta
+meta:
+  id: sprinkler
+  title: "스프링클러 온톨로지"
+  title_en: "Sprinkler ontology"
+  version: "1.0.0"
+  created: "2026-12-07"
+  namespace: "https://github.com/Meteor-Simulation/bulc-mcp/ontology/sprinkler#"
+  prefix: spr
+  owner: "Meteor Simulation Inc."
+  license: MIT
+  description: >
+    스프링클러설비의 법규·조항, 문헌, 설비 방식과 구성품, 현상, 설계 규칙(기계 검토용 수치 포함), 공간 유형과 설치 조건,
+    성능 지표와 판정 기준을 하나의 지식 그래프로 묶은 기본 팩입니다. 설계 규칙은 근거(조항·문헌·현상)와 연결되고,
+    BULC 도구(spr_*)와 BULC 지식 팩 규칙(SPR-0xx)을 가리킵니다. 법규 값은 출처 상태와 함께 읽고 적용 전에 원문으로 확인하십시오.
+  description_en: >
+    Base pack: sprinkler codes and clauses, literature, system types and components, phenomena, design rules with
+    machine-checkable parameters, space types and installation conditions, metrics and criteria as one knowledge graph.
+    Design rules link to their basis and point to BULC tools (spr_*) and BULC knowledge rules (SPR-0xx).
+classes:
+  Regulation:          {prefix: REG,   label: "법규·기준",     label_en: "Code / standard",          group: regulation}
+  Clause:              {prefix: CL,    label: "조항",          label_en: "Clause",                   group: regulation}
+  Paper:               {prefix: PAPER, label: "논문·문헌",     label_en: "Paper / literature",       group: evidence}
+  Patent:              {prefix: PAT,   label: "특허",          label_en: "Patent",                   group: evidence}
+  Term:                {prefix: TERM,  label: "용어·개념",     label_en: "Term / concept",           group: knowledge}
+  SystemType:          {prefix: SYS,   label: "설비 방식",     label_en: "System type",              group: product}
+  Product:             {prefix: PROD,  label: "제품",          label_en: "Product",                  group: product}
+  Component:           {prefix: COMP,  label: "구성품",        label_en: "Component",                group: product}
+  OperatingState:      {prefix: STATE, label: "작동 상태",     label_en: "Operating state",          group: product}
+  Phenomenon:          {prefix: PHEN,  label: "현상",          label_en: "Phenomenon",               group: knowledge}
+  ExpertKnowledge:     {prefix: EXP,   label: "전문 정보",     label_en: "Expert knowledge",         group: knowledge}
+  DesignRule:          {prefix: RULE,  label: "설계 규칙",     label_en: "Design rule",              group: rule}
+  SpaceType:           {prefix: SPACE, label: "공간 유형",     label_en: "Space type",               group: space}
+  InstallCondition:    {prefix: COND,  label: "설치 조건",     label_en: "Installation condition",   group: space}
+  RecommendedConfig:   {prefix: CFG,   label: "권장 구성",     label_en: "Recommended configuration", group: standard}
+  InspectionItem:      {prefix: INSP,  label: "점검 항목",     label_en: "Inspection item",          group: standard}
+  InspectionProcedure: {prefix: PROC,  label: "점검 절차",     label_en: "Inspection procedure",     group: standard}
+  DataItem:            {prefix: DATA,  label: "데이터 항목",   label_en: "Data item",                group: data}
+  CodeSet:             {prefix: CODE,  label: "코드 체계",     label_en: "Code set",                 group: data}
+  Metric:              {prefix: MET,   label: "성능 지표",     label_en: "Metric",                   group: data}
+  TestScenario:        {prefix: TEST,  label: "시험 시나리오", label_en: "Test scenario",            group: data}
+  Criterion:           {prefix: CRIT,  label: "판정 기준",     label_en: "Criterion",                group: data}
+  Template:            {prefix: TPL,   label: "기준 템플릿",   label_en: "Template",                 group: standard}
+  Document:            {prefix: DOC,   label: "기준문서",      label_en: "Document",                 group: standard}
+  DesignCase:          {prefix: CASE,  label: "설계안",        label_en: "Design case",              group: case}
+  Simulation:          {prefix: SIM,   label: "시뮬레이션",    label_en: "Simulation",               group: case}
+  PoC:                 {prefix: POC,   label: "PoC·시험",      label_en: "PoC / test",               group: case}
+  Program:             {prefix: PROG,  label: "사업",          label_en: "Programme",                group: org}
+  Organization:        {prefix: ORG,   label: "기관",          label_en: "Organisation",             group: org}
+relations:
+  is_a:           {label: "상위 개념",   label_en: "is a",            inverse: has_kind}
+  part_of:        {label: "소속",        label_en: "part of",         inverse: has_part}
+  applies_to:     {label: "적용 대상",   label_en: "applies to",      inverse: governed_by}
+  based_on:       {label: "근거",        label_en: "based on",        inverse: basis_of}
+  cites:          {label: "인용",        label_en: "cites",           inverse: cited_by}
+  causes:         {label: "유발",        label_en: "causes",          inverse: caused_by}
+  mitigates:      {label: "완화",        label_en: "mitigates",       inverse: mitigated_by}
+  has_component:  {label: "구성",        label_en: "has component",   inverse: component_of}
+  requires:       {label: "요구",        label_en: "requires",        inverse: required_by}
+  recommends:     {label: "권장",        label_en: "recommends",      inverse: recommended_for}
+  constrains:     {label: "제약",        label_en: "constrains",      inverse: constrained_by}
+  checks:         {label: "점검 대상",   label_en: "checks",          inverse: checked_by}
+  measures:       {label: "측정",        label_en: "measures",        inverse: measured_by}
+  judged_by:      {label: "판정 기준",   label_en: "judged by",       inverse: judges}
+  evidenced_by:   {label: "검증 근거",   label_en: "evidenced by",    inverse: evidence_for}
+  generates:      {label: "생성",        label_en: "generates",       inverse: generated_from}
+  uses_template:  {label: "서식 사용",   label_en: "uses template",   inverse: template_of}
+  records:        {label: "기록",        label_en: "records",         inverse: recorded_in}
+  supersedes:     {label: "개정",        label_en: "supersedes",      inverse: superseded_by}
+  derived_from:   {label: "도출",        label_en: "derived from",    inverse: derives}
+  located_in:     {label: "위치",        label_en: "located in",      inverse: contains}
+  produced_by:    {label: "산출 주체",   label_en: "produced by",     inverse: produces}
+source_status:
+  verified:            "원문 또는 공식 공지로 확인 / confirmed against the original text or an official notice"
+  verify-recommended:  "널리 알려진 내용이며 적용 전 원문 재확인 권장 / widely known; re-check the original before applying"
+  company-material:    "제조사·회사 자료(자체 주장 포함) / manufacturer or company material, including its own claims"
+  simulation:          "BULC 시뮬레이션 결과(가정 조건 명시) / BULC simulation result, with its assumptions stated"
+  project-criterion:   "과제·프로젝트에서 정한 판정 기준 / a criterion set by the project"
+  draft:               "초안(검토 의견·추론, 결과 대기) / draft: review opinion, inference or pending result"

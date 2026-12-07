@@ -1,0 +1,47 @@
+# Synthetic test pack — a tiny stand-in for a built-in pack (fictional code, clauses and values).
+module: meta
+meta:
+  id: demo
+  title: "데모 온톨로지"
+  title_en: "Demo ontology"
+  version: "0.0.1"
+  namespace: "urn:example:demo#"
+  prefix: demo
+  description: "테스트용 가상 팩입니다. / A fictional pack for tests."
+classes:
+  Regulation:       {prefix: REG,   label: "법규·기준",   label_en: "Code",            group: regulation}
+  Clause:           {prefix: CL,    label: "조항",        label_en: "Clause",          group: regulation}
+  Paper:            {prefix: PAPER, label: "논문·문헌",   label_en: "Paper",           group: evidence}
+  Phenomenon:       {prefix: PHEN,  label: "현상",        label_en: "Phenomenon",      group: knowledge}
+  ExpertKnowledge:  {prefix: EXP,   label: "전문 정보",   label_en: "Expert knowledge", group: knowledge}
+  Product:          {prefix: PROD,  label: "제품",        label_en: "Product",         group: product}
+  Component:        {prefix: COMP,  label: "구성품",      label_en: "Component",       group: product}
+  DesignRule:       {prefix: RULE,  label: "설계 규칙",   label_en: "Design rule",     group: rule}
+  SpaceType:        {prefix: SPACE, label: "공간 유형",   label_en: "Space type",      group: space}
+  InstallCondition: {prefix: COND,  label: "설치 조건",   label_en: "Installation condition", group: space}
+  Criterion:        {prefix: CRIT,  label: "판정 기준",   label_en: "Criterion",       group: data}
+  DesignCase:       {prefix: CASE,  label: "설계안",      label_en: "Design case",     group: case}
+  Simulation:       {prefix: SIM,   label: "시뮬레이션",  label_en: "Simulation",      group: case}
+relations:
+  is_a:          {label: "상위 개념", label_en: "is a",          inverse: has_kind}
+  part_of:       {label: "소속",      label_en: "part of",       inverse: has_part}
+  applies_to:    {label: "적용 대상", label_en: "applies to",    inverse: governed_by}
+  based_on:      {label: "근거",      label_en: "based on",      inverse: basis_of}
+  cites:         {label: "인용",      label_en: "cites",         inverse: cited_by}
+  causes:        {label: "유발",      label_en: "causes",        inverse: caused_by}
+  mitigates:     {label: "완화",      label_en: "mitigates",     inverse: mitigated_by}
+  constrains:    {label: "제약",      label_en: "constrains",    inverse: constrained_by}
+  has_component: {label: "구성",      label_en: "has component", inverse: component_of}
+  located_in:    {label: "위치",      label_en: "located in",    inverse: contains}
+  evidenced_by:  {label: "검증 근거", label_en: "evidenced by",  inverse: evidence_for}
+  judged_by:     {label: "판정 기준", label_en: "judged by",     inverse: judges}
+  derived_from:  {label: "도출",      label_en: "derived from",  inverse: derives}
+  supersedes:    {label: "개정",      label_en: "supersedes",    inverse: superseded_by}
+  produced_by:   {label: "산출 주체", label_en: "produced by",   inverse: produces}
+source_status:
+  verified:           "원문으로 확인 / confirmed against the original"
+  verify-recommended: "재확인 권장 / re-check before applying"
+  company-material:   "회사 자료 / company material"
+  simulation:         "시뮬레이션 결과 / simulation result"
+  project-criterion:  "프로젝트 기준 / project criterion"
+  draft:              "초안 / draft"

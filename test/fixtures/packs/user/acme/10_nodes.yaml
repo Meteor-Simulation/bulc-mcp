@@ -1,0 +1,40 @@
+# 10_nodes.yaml — Acme nodes (synthetic). This comment must survive edits made by the tools.
+module: nodes
+nodes:
+  # overlay of a base rule: a stricter in-house limit
+  - id: RULE:COV-2P0
+    class: DesignRule
+    aliases: ["커버리지"]
+    props: {params: {limit_m: 1.8, grid_m: 0.5}}
+    source: {title: "Acme 설계 기준 3.1", status: company-material}
+    rel:
+      - [based_on, TREP:R-001]
+
+  - id: PROD:Acme-Valve
+    class: Product
+    label: "에이크미 구역 밸브"   # product name
+    label_en: "Acme zone valve"
+    summary: "구역 단위로 여는 가상 밸브입니다."
+    source: {title: "Acme catalogue", status: company-material}
+    rel:
+      - [mitigates, PHEN:Skip-Effect]
+
+  - id: TREP:R-001
+    class: TestReport
+    label: "구역 밸브 작동 시험"
+    label_en: "zone valve operation test"
+    summary: "가상 시험 보고서입니다."
+    source: {title: "Acme test report R-001", status: company-material}
+    rel:
+      - [verifies, PROD:Acme-Valve]
+
+  - id: RULE:ACME-ZONE
+    class: DesignRule
+    label: "구역 밸브 배치"
+    label_en: "zone valve placement"
+    summary: "충전 구역마다 구역 밸브를 둡니다."
+    props: {statement: "충전 구역마다 구역 밸브 하나를 둔다.", params: {}, severity: warning, check: layout}
+    source: {title: "Acme 설계 기준 4.2", status: company-material}
+    rel:
+      - [applies_to, SPACE:Charging-Area]
+      - [based_on, PROD:Acme-Valve]

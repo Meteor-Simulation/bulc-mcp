@@ -1,0 +1,11 @@
+# Synthetic user pack for the import-pack test (no real product, company or project).
+module: meta
+meta:
+  id: demo-setup
+  title: "설치 시험 팩"
+  title_en: "Installer test pack"
+  version: "0.1.0"
+  namespace: "https://example.com/ontology/demo-setup#"
+  prefix: demo
+  description: "설치 프로그램과 import-pack 명령을 시험하는 합성 팩입니다."
+  requires: [sprinkler]
