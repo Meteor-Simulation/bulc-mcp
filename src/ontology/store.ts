@@ -125,6 +125,20 @@ const LOCK_RETRY_MS = 20;
 const RENAME_TRIES = 25;
 
 const TRANSIENT = new Set(["EPERM", "EBUSY", "EACCES", "ENOTEMPTY"]);
+/** How long a lock file may answer with a transient Windows error (delete pending, scanner) before that error is reported (ms). */
+const LOCK_BUSY_MS = 5_000;
+
+/**
+ * Delete a lock file. Windows may refuse for a moment while another process looks at it; a lock that still cannot be
+ * deleted is left behind and taken over once it is older than LOCK_STALE_MS, so the result of the edit is never lost here.
+ */
+function removeLock(lock: string): void {
+  try {
+    fs.rmSync(lock, { force: true, maxRetries: 10, retryDelay: 20 });
+  } catch {
+    /* taken over later as a stale lock */
+  }
+}
 
 /** fs.renameSync with retries on the transient Windows errors (EPERM / EBUSY while another process has the file open). */
 function renameRetry(from: string, to: string): void {
@@ -277,7 +291,14 @@ export class OntologyStore {
       try {
         fd = fs.openSync(lock, "wx");
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+        const code = (err as NodeJS.ErrnoException).code ?? "";
+        if (code !== "EEXIST") {
+          // Windows answers EPERM / EBUSY / EACCES instead of EEXIST while another writer's lock file is being deleted
+          // (delete pending) or a scanner holds it: wait briefly. A folder that really cannot be written still fails.
+          if (!TRANSIENT.has(code) || Date.now() - start > LOCK_BUSY_MS) throw err;
+          sleepSync(LOCK_RETRY_MS);
+          continue;
+        }
         let age = 0;
         try {
           age = Date.now() - fs.statSync(lock).mtimeMs;
@@ -285,7 +306,7 @@ export class OntologyStore {
           continue; // released in the meantime — try again at once
         }
         if (age > LOCK_STALE_MS) {
-          fs.rmSync(lock, { force: true });
+          removeLock(lock);
           continue;
         }
         if (Date.now() - start > LOCK_WAIT_MS)
@@ -302,7 +323,7 @@ export class OntologyStore {
     } finally {
       this.held.delete(id);
       fs.closeSync(fd);
-      fs.rmSync(lock, { force: true });
+      removeLock(lock);
     }
   }
 

@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [4.3.0] — 2026-12-07
+## [4.3.0] — 2026-12-08
 
 One-step set-up for ChatGPT, Gemini and Claude apps, and **ontology packs**: a built-in sprinkler ontology plus tools to build
 your own. The app tool snapshot is unchanged (BULC 0.103.0, 298 tools).
