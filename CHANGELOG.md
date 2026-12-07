@@ -24,8 +24,12 @@ your own. The app tool snapshot is unchanged (BULC 0.103.0, 298 tools).
 - **Ontology packs** (`knowledge/packs/`, user packs under the per-user data folder or `BULC_MCP_ONTOLOGY_DIR`): YAML nodes and
   relations with a source and a source status on every node (`verified`, `verify-recommended`, `company-material`, `simulation`,
   `project-criterion`, `draft`). User packs overlay the built-in pack; the built-in pack is read-only. Tool results name the pack
-  a value comes from, a rule overlaid without a source drops to `draft`, `meta.requires` fixes the load order, and importing over
-  a pack with the same id keeps the previous copy under `_backup`.
+  a value comes from, a node overlaid without a source drops to `draft`, `meta.requires` fixes the load order, and importing over
+  a pack with the same id keeps the previous copy under `_backup`. When an overlay changes the parameters of a built-in rule, the
+  results name the built-in values it replaced. A name shared by a built-in node and a user-pack node is never resolved silently:
+  the tools list the candidates and ask for the id. A user folder that is named like a built-in pack, or is not a valid pack id,
+  is not loaded and is reported. Modules must be UTF-8; a file in another encoding is reported and never rewritten. Writers
+  in separate programs are serialised by a lock file per pack.
 - **Built-in pack `sprinkler`** (177 nodes, 521 relations, 36 design rules of which 12 are machine-checked): Korean fire codes
   (NFPC / NFTC 103, 203, 609 and related notices), design rules with the numbers the layout check reads, space types, components, phenomena, FDS input links and literature. Numbers were compared with the
   notices in force on the national law site; values that could not be read at the source (NFPA 13) are marked `verify-recommended`.
@@ -35,6 +39,9 @@ your own. The app tool snapshot is unchanged (BULC 0.103.0, 298 tools).
   `bulc_onto_check_layout` checks a head layout against the pack's rules (coverage distance, minimum head spacing, clearance to
   walls and columns, distance below the attachment surface, quick-response heads, system type, simultaneous-flow zones, ducts
   wider than 1.2 m, obstructions) and answers PASS / FAIL / REVIEW / MANUAL / N/A with the clause and source status of each rule.
+  Where the input cannot decide, the answer is REVIEW, never PASS: no coverage rule selected, a full-height wall that divides the
+  floor (distance is measured in plan, through walls), heads under a duct, shelf or beam the rule lists, open heads, a flow given
+  without the supply pressure. Arguments that are not used are named in the result; unknown obstacle kinds are refused.
   `bulc_onto_build` validates a pack and exports JSON, RDF/Turtle, statistics and an offline graph viewer.
 - Prompts `sprinkler-ontology-design` and `build-ontology`; resources `bulc://ontology/index`, `bulc://ontology/pack/{id}` and
   `bulc://ontology/node/{id}`.

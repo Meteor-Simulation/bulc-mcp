@@ -1,7 +1,19 @@
 // Layered graph of all loaded packs + the queries (search, describe, neighbors, path, rules_for, stats).
 // Search scoring, neighbours, shortest path and the up/down space hierarchy of rules_for follow the reference query library.
-import { oneLine } from "./text.js";
-import { checkRuleParams, cloneVocabulary, emptyVocabulary, has, mergeVocabulary, validateNodeDef, type Refs } from "./validate.js";
+import type { LoadedPack } from "./loader.js";
+import { asText, clipLine, oneLine, quoted, stripInvisible } from "./text.js";
+import {
+  checkRuleParams,
+  cloneVocabulary,
+  emptyVocabulary,
+  has,
+  IssueList,
+  listOf,
+  mergeVocabulary,
+  validateNodeDef,
+  type IssueCounts,
+  type Refs,
+} from "./validate.js";
 import {
   HIERARCHY_RELS,
   ID_RE,
@@ -16,11 +28,30 @@ import {
   type Vocabulary,
 } from "./types.js";
 
+/** A name that matches several nodes (the message lists them with their packs). */
+export class AmbiguousNameError extends OntologyError {
+  constructor(
+    message: string,
+    readonly candidates: string[],
+  ) {
+    super(message);
+  }
+}
+
+/** Issues of one pack to keep listed past the limit: those about the given ids, and file-level ones of the given files. */
+export interface IssueFocus {
+  pack: string;
+  ids: ReadonlySet<string>;
+  files: ReadonlySet<string>;
+}
+
 export interface PackState {
   raw: RawPack;
   /** Vocabulary as it stands after this pack (used to validate it). */
   vocab: Vocabulary;
+  /** Issues of the pack: the first MAX_ISSUES (and those of an edit's focus); `counts` has them all. */
   issues: Issue[];
+  counts: IssueCounts;
   /** Ids this pack defines (first definition or overlay). */
   nodeIds: string[];
   /** Relations this pack states. */
@@ -36,8 +67,31 @@ export interface OverlayInfo {
   base: string[];
   /** DesignRule props (statement, params, severity, check) this overlay changes. */
   rule_changes: string[];
-  /** The overlay changes rule props and brings no source: the merged rule counts as draft. */
+  /** Text this overlay changes (label, label_en, summary; props.<key> of a clause). Present only when there is any. */
+  text_changes?: string[];
+  /** The overlay changes rule props or text and brings no source: the merged node counts as draft. */
   unsourced: boolean;
+}
+
+/** A value of a built-in rule that a user overlay changed ("built-in limit_m 2.1 → 9.9"). */
+/** "built-in limit_m 2.1 → 9.9, built-in check a → b": what user overlays changed in a built-in rule, on one line. */
+export function paramChangeText(changes: readonly ParamChange[] | undefined): string {
+  const v = (x: unknown): string => {
+    if (x === null || x === undefined) return "-";
+    try {
+      return clipLine(typeof x === "object" ? JSON.stringify(x) : asText(x), 40);
+    } catch {
+      return clipLine(asText(x), 40);
+    }
+  };
+  return (changes ?? []).map((c) => `built-in ${clipLine(c.key, 40)} ${v(c.from)} → ${v(c.to)}`).join(", ");
+}
+
+export interface ParamChange {
+  /** Param name, or check / severity. */
+  key: string;
+  from: unknown;
+  to: unknown;
 }
 
 /**
@@ -47,7 +101,7 @@ export interface OverlayInfo {
 export function orderUserPacks(raws: RawPack[], extra: Map<string, Issue[]>): RawPack[] {
   const sorted = [...raws].sort((a, b) => cmp(a.id, b.id));
   const ids = new Set(sorted.map((r) => r.id));
-  const deps = new Map(sorted.map((r) => [r.id, (Array.isArray(r.meta.requires) ? r.meta.requires.map(String) : []).filter((d) => ids.has(d) && d !== r.id)]));
+  const deps = new Map(sorted.map((r) => [r.id, requiresOf(r).filter((d) => ids.has(d) && d !== r.id)]));
   const done = new Set<string>();
   const out: RawPack[] = [];
   while (out.length < sorted.length) {
@@ -62,7 +116,7 @@ export function orderUserPacks(raws: RawPack[], extra: Map<string, Issue[]>): Ra
           file: next.metaFile ?? undefined,
           level: "warning",
           code: "requires_cycle",
-          message: `meta.requires forms a cycle with ${waiting.join(", ")} — '${next.id}' loads first; remove one of the requirements / requires 순환`,
+          message: `meta.requires forms a cycle with ${waiting.join(", ")} — ${quoted(next.id)} loads first; remove one of the requirements / requires 순환`,
         },
       ]);
     }
@@ -72,7 +126,16 @@ export function orderUserPacks(raws: RawPack[], extra: Map<string, Issue[]>): Ra
   return out;
 }
 
-const norm = (s: unknown): string => String(s ?? "").normalize("NFC").toLowerCase();
+/** The pack ids in meta.requires (text entries only). */
+function requiresOf(r: RawPack): string[] {
+  const q = r.meta.requires as unknown;
+  return Array.isArray(q) ? q.filter((x): x is string => typeof x === "string") : typeof q === "string" ? [q] : [];
+}
+
+/** Text for name matching and search: NFC, lower case, without invisible characters; never throws. */
+const norm = (s: unknown): string => stripInvisible(asText(s)).normalize("NFC").toLowerCase();
+/** A name as compared by resolve (labels, aliases, the key asked for). */
+const nameKey = (s: unknown): string => norm(s).trim();
 
 /** Question words that carry no search meaning ("스키핑이 뭐야", "what is skipping"); dropped while other words remain. */
 const STOP_WORDS = new Set([
@@ -128,11 +191,22 @@ export interface RuleEntry {
   bulc_rules: string[];
   via: string[];
   scope: "self" | "parent" | "child";
-  basis: { id: string; label: string; class?: string; status?: string }[];
+  basis: BasisEntry[];
   status?: string;
   packs: string[];
   /** User (non-built-in) packs among `packs`: an overlay or a user rule. */
   user_packs: string[];
+  /** Params, check or severity of a built-in rule that a user overlay changed (present only when there is any). */
+  param_changes?: ParamChange[];
+}
+
+export interface BasisEntry {
+  id: string;
+  label: string;
+  class?: string;
+  status?: string;
+  /** User packs that define or overlay the basis node (present only when there is any). */
+  user_packs?: string[];
 }
 
 export interface RulesFor {
@@ -170,130 +244,95 @@ export class Graph {
   readonly inc = new Map<string, Edge[]>();
   readonly packs: PackState[] = [];
   vocab: Vocabulary = emptyVocabulary();
+  /** Names (normalised label, label_en, aliases) each node has from built-in packs — user names are the others. */
+  readonly builtinNames = new Map<string, Set<string>>();
+  /** Params, check and severity of built-in rules as the built-in packs define them, for rules a user pack overlays. */
+  readonly builtinRuleProps = new Map<string, { params: unknown; check: unknown; severity: unknown }>();
+  private readonly byId = new Map<string, PackState>();
 
   /**
    * Layer the packs: built-in packs in the given (folder) order, then user packs ordered by meta.requires (a pack loads
-   * after the user packs it requires), ties by id.
+   * after the user packs it requires), ties by id. One broken node or pack is reported and skipped; the others load.
    */
-  static build(input: RawPack[], refs: Refs): Graph {
+  static build(input: RawPack[], refs: Refs, opts: { focus?: IssueFocus } = {}): Graph {
     const g = new Graph();
     let vocab = emptyVocabulary();
     const edgeKey = new Map<string, Edge>();
     const extra = new Map<string, Issue[]>();
     const raws = [...input.filter((r) => r.builtin), ...orderUserPacks(input.filter((r) => !r.builtin), extra)];
+    const loaded = new Set(raws.map((r) => r.id));
     // where each id is fully defined (class + label): lets a stub that points at a later pack get a clear error
     const fullDefs = new Map<string, number[]>();
     raws.forEach((r, i) => {
       for (const n of r.nodes) if (n.class && n.label) fullDefs.set(n.id, [...(fullDefs.get(n.id) ?? []), i]);
     });
+    const focus = opts.focus;
     raws.forEach((raw, index) => {
-      const issues: Issue[] = [...raw.readIssues, ...(extra.get(raw.id) ?? [])];
-      vocab = cloneVocabulary(vocab);
-      mergeVocabulary(vocab, raw, issues);
-      const state: PackState = { raw, vocab, issues, nodeIds: [], edges: [], ownIds: new Set(), overlays: new Map() };
-      const seen = new Map<string, PackNode>();
-      for (const n of raw.nodes) {
-        const at = { pack: raw.id, file: n.file, line: n.line, id: n.id };
-        const dup = seen.get(n.id);
-        if (dup) {
-          issues.push({ ...at, level: "error", code: "duplicate_id", message: `duplicate id in this pack (first in ${dup.file}${dup.line ? `:${dup.line}` : ""}) / 팩 안에서 id 중복` });
-          continue;
-        }
-        seen.set(n.id, n);
-        const prev = g.nodes.get(n.id);
-        if (!prev && (!n.class || !n.label)) {
-          const later = (fullDefs.get(n.id) ?? []).find((i) => i > index);
-          if (later !== undefined) {
-            issues.push({
-              ...at,
-              level: "error",
-              code: "later_pack",
-              message: `${n.id} is defined in pack '${raws[later].id}', which loads after '${raw.id}' — add '${raws[later].id}' to meta.requires of '${raw.id}' (then this definition overlays it) / 나중에 읽히는 팩의 노드입니다. meta.requires 에 추가하십시오`,
-            });
-            continue;
-          }
-        }
-        const found = validateNodeDef(n, vocab, { pack: raw.id, file: n.file, line: n.line, baseClass: prev?.class }, refs);
-        issues.push(...found);
-        if (found.some((i) => i.level === "error" && (i.code === "bad_id" || i.code === "unknown_class" || i.code === "overlay_class" || i.code === "prefix_mismatch"))) continue;
-        if (prev) {
-          // a rule whose statement / params / severity / check changes must not keep the status of its original source
-          const ruleChanges =
-            prev.class === "DesignRule" && n.props ? RULE_KEYS.filter((k) => Object.hasOwn(n.props!, k) && JSON.stringify(n.props![k]) !== JSON.stringify(prev.props[k])) : [];
-          state.overlays.set(n.id, { base: [...prev.packs], rule_changes: [...ruleChanges], unsourced: ruleChanges.length > 0 && !n.source });
-          issues.push({
-            ...at,
-            level: "warning",
-            code: "overlay",
-            message: `overlays ${n.id} of pack ${prev.packs.join(" + ")}${ruleChanges.length ? ` — changes ${ruleChanges.join(", ")}` : ""} / 기존 노드를 덮어씁니다(overlay)`,
-          });
-          if (n.label) prev.label = n.label;
-          if (n.label_en) prev.label_en = n.label_en;
-          if (n.summary) prev.summary = n.summary;
-          if (n.source) prev.source = { ...n.source };
-          else if (ruleChanges.length) {
-            prev.source = {
-              ...prev.source,
-              status: "draft",
-              note: `${ruleChanges.join(", ")} changed by pack '${raw.id}' without a source of its own — effective status draft / 출처 없이 바뀐 규칙이라 초안으로 봅니다`,
-            };
-            issues.push({
-              ...at,
+      const keep = focus && focus.pack === raw.id ? (i: Issue) => (i.id ? focus.ids.has(i.id) : !!i.file && focus.files.has(i.file)) : undefined;
+      const issues = new IssueList(keep);
+      issues.push(...raw.readIssues, ...(extra.get(raw.id) ?? []));
+      issues.addUnlisted((raw as LoadedPack).readOverflow);
+      const state: PackState = { raw, vocab, issues: issues.items, counts: issues.counts, nodeIds: [], edges: [], ownIds: new Set(), overlays: new Map() };
+      try {
+        vocab = cloneVocabulary(vocab);
+        state.vocab = vocab;
+        const vocabIssues: Issue[] = [];
+        mergeVocabulary(vocab, raw, vocabIssues);
+        issues.push(...vocabIssues);
+        for (const req of requiresOf(raw))
+          if (!loaded.has(req))
+            issues.add({
+              pack: raw.id,
+              file: raw.metaFile ?? undefined,
               level: "warning",
-              code: "overlay_unsourced",
-              message: `changes ${ruleChanges.join(", ")} of ${n.id} without a source — the rule now counts as draft; add source {title, ref, status} / 출처 없이 규칙을 바꾸면 초안으로 취급됩니다`,
+              code: "requires_missing",
+              message: `meta.requires names pack ${quoted(req)}, which is not installed — nodes and relations that build on it are missing / 필요한 팩이 설치되어 있지 않습니다`,
+            });
+        const seen = new Map<string, PackNode>();
+        for (const n of raw.nodes) {
+          try {
+            g.addNode(raw, n, index, { state, issues, vocab, seen, fullDefs, raws, refs, edgeKey });
+          } catch (err) {
+            issues.add({
+              pack: raw.id,
+              file: n.file,
+              line: n.line,
+              id: n.id,
+              level: "error",
+              code: "internal",
+              message: `node could not be loaded (${clipLine((err as Error)?.message ?? err, 120)}) — check its values / 노드를 읽을 수 없습니다`,
             });
           }
-          if (n.props) prev.props = { ...prev.props, ...n.props };
-          for (const a of n.aliases ?? []) if (!prev.aliases.includes(a)) prev.aliases.push(a);
-          prev.packs.push(raw.id);
-        } else {
-          g.nodes.set(n.id, {
-            id: n.id,
-            class: n.class!,
-            label: n.label ?? n.id,
-            ...(n.label_en ? { label_en: n.label_en } : {}),
-            aliases: [...(n.aliases ?? [])],
-            ...(n.summary ? { summary: n.summary } : {}),
-            props: { ...(n.props ?? {}) },
-            source: { ...(n.source ?? {}) },
-            packs: [raw.id],
-            module: n.module,
-          });
-          state.ownIds.add(n.id);
         }
-        state.nodeIds.push(n.id);
-        for (const r of n.rel ?? []) {
-          if (!has(vocab.relations, r.type) || !ID_RE.test(r.target) || r.target === n.id) continue;
-          const key = `${n.id}\u0000${r.type}\u0000${r.target}`;
-          const e = edgeKey.get(key);
-          if (e) {
-            if (r.note && !e.note) e.note = r.note;
-            continue;
-          }
-          const edge: Edge = { s: n.id, p: r.type, o: r.target, ...(r.note ? { note: r.note } : {}), pack: raw.id };
-          edgeKey.set(key, edge);
-          state.edges.push(edge);
-          g.edges.push(edge);
-        }
+      } catch (err) {
+        issues.add({ pack: raw.id, level: "error", code: "internal", message: `pack could not be loaded completely (${clipLine((err as Error)?.message ?? err, 120)}) / 팩을 모두 읽지 못했습니다` });
       }
       g.packs.push(state);
+      if (!g.byId.has(raw.id)) g.byId.set(raw.id, state);
+      g.lists.set(state, issues);
     });
     g.vocab = vocab;
-    const byPack = new Map(g.packs.map((p) => [p.raw.id, p]));
+    const defOf = (st: PackState, id: string) => {
+      let m = g.defs.get(st);
+      if (!m) {
+        m = new Map(st.raw.nodes.map((n) => [n.id, n]));
+        g.defs.set(st, m);
+      }
+      return m.get(id);
+    };
     for (const e of g.edges) {
       if (!g.nodes.has(e.o)) {
         e.dangling = true;
-        const st = byPack.get(e.pack)!;
-        const src = st.raw.nodes.find((n) => n.id === e.s);
-        st.issues.push({
+        const st = g.byId.get(e.pack)!;
+        const src = defOf(st, e.s);
+        g.lists.get(st)!.add({
           pack: e.pack,
           file: src?.file,
           line: src?.line,
           id: e.s,
           level: "warning",
           code: "dangling",
-          message: `${e.p} → ${e.o}: target is defined in no loaded pack / 대상 노드가 어느 팩에도 없습니다`,
+          message: `${e.p} → ${quoted(e.o)}: target is defined in no loaded pack / 대상 노드가 어느 팩에도 없습니다`,
         });
       }
       if (!g.out.has(e.s)) g.out.set(e.s, []);
@@ -306,17 +345,145 @@ export class Graph {
     // machine checks need their params (merged view; reported to the last pack that touched the rule)
     for (const n of g.nodes.values()) {
       if (n.class !== "DesignRule") continue;
-      const last = byPack.get(n.packs[n.packs.length - 1])!;
-      const def = last.raw.nodes.find((x) => x.id === n.id);
+      const last = g.byId.get(n.packs[n.packs.length - 1])!;
+      const def = defOf(last, n.id);
       const issue = checkRuleParams(n.id, n.props, { pack: last.raw.id, file: def?.file });
-      if (issue) last.issues.push(issue);
+      if (issue) g.lists.get(last)!.add(issue);
     }
+    g.lists.clear();
+    g.defs.clear();
     return g;
+  }
+
+  /** Issue lists while building (dropped afterwards). */
+  private readonly lists = new Map<PackState, IssueList>();
+  /** Node definitions of a pack by id while building (dropped afterwards). */
+  private readonly defs = new Map<PackState, Map<string, PackNode>>();
+
+  /** Layer one node definition of a pack (first definition or overlay) and its relations. */
+  private addNode(
+    raw: RawPack,
+    n: PackNode,
+    index: number,
+    c: {
+      state: PackState;
+      issues: IssueList;
+      vocab: Vocabulary;
+      seen: Map<string, PackNode>;
+      fullDefs: Map<string, number[]>;
+      raws: RawPack[];
+      refs: Refs;
+      edgeKey: Map<string, Edge>;
+    },
+  ): void {
+    const { state, issues, vocab, seen } = c;
+    const at = { pack: raw.id, file: n.file, line: n.line, id: n.id };
+    const dup = seen.get(n.id);
+    if (dup) {
+      issues.add({ ...at, level: "error", code: "duplicate_id", message: `duplicate id in this pack (first in ${dup.file}${dup.line ? `:${dup.line}` : ""}) / 팩 안에서 id 중복` });
+      return;
+    }
+    seen.set(n.id, n);
+    const prev = this.nodes.get(n.id);
+    if (!prev && (!n.class || !n.label)) {
+      const later = (c.fullDefs.get(n.id) ?? []).find((i) => i > index);
+      if (later !== undefined) {
+        const lid = c.raws[later].id;
+        issues.add({
+          ...at,
+          level: "error",
+          code: "later_pack",
+          message: `${n.id} is defined in pack ${quoted(lid)}, which loads after ${quoted(raw.id)} — add ${quoted(lid)} to meta.requires of ${quoted(raw.id)} (then this definition overlays it) / 나중에 읽히는 팩의 노드입니다. meta.requires 에 추가하십시오`,
+        });
+        return;
+      }
+    }
+    const found = validateNodeDef(n, vocab, { pack: raw.id, file: n.file, line: n.line, baseClass: prev?.class }, c.refs);
+    issues.push(...found);
+    if (found.some((i) => i.level === "error" && (i.code === "bad_id" || i.code === "unknown_class" || i.code === "overlay_class" || i.code === "prefix_mismatch"))) return;
+    if (raw.builtin) {
+      // names a node has from the built-in packs: a user node that takes one of them over is an ambiguity, not a silent win
+      let names = this.builtinNames.get(n.id);
+      if (!names) this.builtinNames.set(n.id, (names = new Set()));
+      for (const s of [n.label, n.label_en, ...(n.aliases ?? [])]) if (s) names.add(nameKey(s));
+    }
+    if (prev) {
+      if (!raw.builtin && !this.builtinRuleProps.has(n.id) && prev.class === "DesignRule" && prev.packs.every((p) => this.byId.get(p)?.raw.builtin))
+        this.builtinRuleProps.set(n.id, { params: prev.props.params, check: prev.props.check, severity: prev.props.severity });
+      // a rule whose statement / params / severity / check changes must not keep the status of its original source,
+      // nor may a label, summary or clause text changed without a source of its own
+      const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+      const ruleChanges = prev.class === "DesignRule" && n.props ? RULE_KEYS.filter((k) => Object.hasOwn(n.props!, k) && !same(n.props![k], prev.props[k])) : [];
+      const textChanges: string[] = (["label", "label_en", "summary"] as const).filter((k) => n[k] !== undefined && n[k] !== prev[k]);
+      if (prev.class === "Clause" && n.props) for (const k of Object.keys(n.props)) if (!same(n.props[k], prev.props[k])) textChanges.push(`props.${k}`);
+      const changes = [...ruleChanges, ...textChanges];
+      const unsourced = changes.length > 0 && !n.source;
+      state.overlays.set(n.id, { base: [...prev.packs], rule_changes: [...ruleChanges], ...(textChanges.length ? { text_changes: textChanges } : {}), unsourced });
+      issues.add({
+        ...at,
+        level: "warning",
+        code: "overlay",
+        message: `overlays ${n.id} of pack ${prev.packs.join(" + ")}${changes.length ? ` — changes ${changes.join(", ")}` : ""} / 기존 노드를 덮어씁니다(overlay)`,
+      });
+      if (n.label) prev.label = n.label;
+      if (n.label_en) prev.label_en = n.label_en;
+      if (n.summary) prev.summary = n.summary;
+      if (n.source) prev.source = { ...n.source };
+      else if (unsourced) {
+        prev.source = {
+          ...prev.source,
+          status: "draft",
+          note: `${changes.join(", ")} changed by pack ${quoted(raw.id)} without a source of its own — effective status draft / 출처 없이 바뀐 내용이라 초안으로 봅니다`,
+        };
+        issues.add({
+          ...at,
+          level: "warning",
+          code: "overlay_unsourced",
+          message: `changes ${changes.join(", ")} of ${n.id} without a source — the node now counts as draft; add source {title, ref, status} / 출처 없이 바꾸면 초안으로 취급됩니다`,
+        });
+      }
+      if (n.props) prev.props = { ...prev.props, ...n.props };
+      for (const a of n.aliases ?? []) if (!prev.aliases.includes(a)) prev.aliases.push(a);
+      prev.packs.push(raw.id);
+    } else {
+      this.nodes.set(n.id, {
+        id: n.id,
+        class: n.class!,
+        label: n.label ?? n.id,
+        ...(n.label_en ? { label_en: n.label_en } : {}),
+        aliases: [...(n.aliases ?? [])],
+        ...(n.summary ? { summary: n.summary } : {}),
+        props: { ...(n.props ?? {}) },
+        source: { ...(n.source ?? {}) },
+        packs: [raw.id],
+        module: n.module,
+      });
+      state.ownIds.add(n.id);
+    }
+    state.nodeIds.push(n.id);
+    for (const r of n.rel ?? []) {
+      if (!has(vocab.relations, r.type) || !ID_RE.test(r.target) || r.target === n.id) continue;
+      const key = `${n.id}\u0000${r.type}\u0000${r.target}`;
+      const e = c.edgeKey.get(key);
+      if (e) {
+        if (r.note && !e.note) e.note = r.note;
+        continue;
+      }
+      const edge: Edge = { s: n.id, p: r.type, o: r.target, ...(r.note ? { note: r.note } : {}), pack: raw.id };
+      c.edgeKey.set(key, edge);
+      state.edges.push(edge);
+      this.edges.push(edge);
+    }
   }
 
   // ── helpers ─────────────────────────────────────────────────────────
   pack(id: string): PackState | undefined {
-    return this.packs.find((p) => p.raw.id === id);
+    return this.byId.get(id);
+  }
+
+  /** Whether a pack is a user (not built-in) pack. */
+  isUserPack(id: string): boolean {
+    return this.byId.get(id)?.raw.builtin === false;
   }
 
   classLabel(c: string): string {
@@ -339,54 +506,100 @@ export class Graph {
     return status ? (this.vocab.sourceStatus[status] ?? "") : "";
   }
 
+  /** "built-in" packs as they are, user packs as "user pack: <id>" (for candidate lists). */
+  private packsText(packs: string[]): string {
+    return packs.map((p) => (this.isUserPack(p) ? `user pack: ${oneLine(p)}` : oneLine(p))).join(" + ");
+  }
+
+  private ambiguous(k: string, ids: string[], expect?: readonly string[]): AmbiguousNameError {
+    const rank = (id: string) => (expect?.includes(this.nodes.get(id)!.class) ? 0 : 1);
+    const list = [...ids].sort((a, b) => rank(a) - rank(b) || cmp(a, b));
+    const q = clipLine(k, 80);
+    return new AmbiguousNameError(
+      `'${q}' 는 여러 노드와 일치합니다 / '${q}' matches ${ids.length} nodes: ${list
+        .slice(0, 12)
+        .map((id) => {
+          const n = this.nodes.get(id)!;
+          return `${id} (${clipLine(n.label, 40)}, ${n.class}, ${this.packsText(n.packs)})`;
+        })
+        .join(", ")}${ids.length > 12 ? ", …" : ""} — give the id / id 로 지정하십시오`,
+      list,
+    );
+  }
+
   /**
-   * Exact id, case-insensitive id, exact label / label_en, alias → id. When a name matches several nodes, the
-   * classes in `prefer` win (e.g. SpaceType / InstallCondition for rules_for); otherwise an error lists the candidates.
+   * Exact id, case-insensitive id, exact label / label_en, alias → id. An id always wins. A name that matches nodes in
+   * several ways is an error that lists the candidates with their packs: two nodes in the same tier (label, alias), or
+   * a built-in name that a user pack gives to another node (a user node never takes a built-in name over silently).
+   * `expect` (e.g. SpaceType / InstallCondition for rules_for) only orders the candidates in that error.
    */
-  resolve(key: string, prefer?: readonly string[]): string {
-    const k = String(key ?? "").trim();
+  resolve(key: string, expect?: readonly string[]): string {
+    const k = asText(key).trim();
     if (!k) throw new OntologyError("node id or label is required / 노드 id 나 이름이 필요합니다");
     if (this.nodes.has(k)) return k;
-    const low = norm(k);
+    const low = nameKey(k);
+    const byId: string[] = [];
+    const byLabel: string[] = [];
+    const byAlias: string[] = [];
+    const builtinHit = new Set<string>();
+    const userHit = new Set<string>();
+    for (const n of this.nodes.values()) {
+      if (n.id.toLowerCase() === low) {
+        byId.push(n.id);
+        continue;
+      }
+      const label = nameKey(n.label) === low || (n.label_en !== undefined && nameKey(n.label_en) === low);
+      if (!label && !n.aliases.some((a) => nameKey(a) === low)) continue;
+      (label ? byLabel : byAlias).push(n.id);
+      if (this.builtinNames.get(n.id)?.has(low)) builtinHit.add(n.id);
+      else userHit.add(n.id);
+    }
+    if (byId.length === 1) return byId[0];
+    if (byId.length > 1) throw this.ambiguous(k, byId, expect);
+    if (builtinHit.size && userHit.size && byLabel.length + byAlias.length > 1) throw this.ambiguous(k, [...byLabel, ...byAlias], expect);
+    for (const t of [byLabel, byAlias]) {
+      if (t.length === 1) return t[0];
+      if (t.length > 1) throw this.ambiguous(k, t, expect);
+    }
+    const near = this.search(k, { limit: 3 }).hits;
+    const q = clipLine(k, 80);
+    throw new OntologyError(
+      `'${q}' 노드가 없습니다 / no node '${q}'.` +
+        (near.length ? ` 가장 가까운 노드 / closest: ${near.map((h) => `${h.id} (${clipLine(h.label, 40)})`).join(", ")}` : " bulc_onto_search 로 찾아보세요 / try bulc_onto_search."),
+    );
+  }
+
+  /**
+   * A node of the given class by id or exact name, or null when there is none. Several nodes of that class with the
+   * name are an error that lists them.
+   */
+  findOfClass(key: string, cls: string): string | null {
+    const k = asText(key).trim();
+    if (!k) return null;
+    if (this.nodes.get(k)?.class === cls) return k;
+    const low = nameKey(k);
     const tiers: string[][] = [[], [], []];
     for (const n of this.nodes.values()) {
+      if (n.class !== cls) continue;
       if (n.id.toLowerCase() === low) tiers[0].push(n.id);
-      else if (norm(n.label) === low || (n.label_en && norm(n.label_en) === low)) tiers[1].push(n.id);
-      else if (n.aliases.some((a) => norm(a) === low)) tiers[2].push(n.id);
-    }
-    const ambiguous = (ids: string[]) =>
-      new OntologyError(
-        `'${oneLine(k)}' 는 여러 노드와 일치합니다 / '${oneLine(k)}' matches ${ids.length} nodes: ${ids
-          .slice(0, 12)
-          .map((id) => `${id} (${oneLine(this.nodes.get(id)!.label)}, ${this.nodes.get(id)!.class})`)
-          .join(", ")} — give the id / id 로 지정하십시오`,
-      );
-    if (prefer?.length) {
-      for (const t of tiers) {
-        const p = t.filter((id) => prefer.includes(this.nodes.get(id)!.class));
-        if (p.length === 1) return p[0];
-        if (p.length > 1) throw ambiguous(p);
-      }
+      else if (nameKey(n.label) === low || (n.label_en !== undefined && nameKey(n.label_en) === low)) tiers[1].push(n.id);
+      else if (n.aliases.some((a) => nameKey(a) === low)) tiers[2].push(n.id);
     }
     for (const t of tiers) {
       if (t.length === 1) return t[0];
-      if (t.length > 1) throw ambiguous(t);
+      if (t.length > 1) throw this.ambiguous(k, t);
     }
-    const near = this.search(k, { limit: 3 }).hits;
-    throw new OntologyError(
-      `'${oneLine(k)}' 노드가 없습니다 / no node '${oneLine(k)}'.` +
-        (near.length ? ` 가장 가까운 노드 / closest: ${near.map((h) => `${h.id} (${oneLine(h.label)})`).join(", ")}` : " bulc_onto_search 로 찾아보세요 / try bulc_onto_search."),
-    );
+    return null;
   }
 
   classFilter(cls: string | undefined): string | undefined {
     if (!cls) return undefined;
-    const c = cls.trim().replace(/:$/, "");
+    const c = asText(cls).trim().replace(/:$/, "");
     const byName = Object.keys(this.vocab.classes).find((n) => n.toLowerCase() === c.toLowerCase());
     if (byName) return byName;
     const byPrefix = this.vocab.prefixClass.get(c.toUpperCase());
     if (byPrefix) return byPrefix;
-    throw new OntologyError(`unknown class '${cls}' — use a class name or prefix: ${Object.entries(this.vocab.classes).map(([n, d]) => `${n} (${d.prefix})`).join(", ")} / 알 수 없는 클래스`);
+    throw new OntologyError(`unknown class ${quoted(cls)} — use a class name or prefix: ${Object.entries(this.vocab.classes).map(([n, d]) => `${n} (${d.prefix})`).join(", ")} / 알 수 없는 클래스`);
   }
 
   // ── search ──────────────────────────────────────────────────────────
@@ -407,7 +620,7 @@ export class Graph {
       if (opts.pack && !n.packs.includes(opts.pack)) continue;
       if (opts.status && n.source.status !== opts.status) continue;
       const p = n.props;
-      const aliasList = [...n.aliases, ...(Array.isArray(p.aliases) ? p.aliases : []), ...(Array.isArray(p.a_k_a) ? p.a_k_a : [])];
+      const aliasList = [...n.aliases, ...(Array.isArray(p.aliases) ? p.aliases : []), ...(Array.isArray(p.a_k_a) ? p.a_k_a : [])].map(asText);
       const f = {
         id: n.id.toLowerCase(),
         label: norm(n.label),
@@ -600,19 +813,42 @@ export class Graph {
     return seen;
   }
 
-  basisOf(ruleId: string): { id: string; label: string; class?: string; status?: string }[] {
+  basisOf(ruleId: string): BasisEntry[] {
     return (this.out.get(ruleId) ?? [])
       .filter((e) => e.p === "based_on")
       .map((e) => {
         const t = this.nodes.get(e.o);
-        return { id: e.o, label: this.label(e.o), ...(t ? { class: t.class } : {}), ...(t?.source.status ? { status: t.source.status } : {}) };
+        const user = t ? this.userPacks(t.packs) : [];
+        return {
+          id: e.o,
+          label: this.label(e.o),
+          ...(t ? { class: t.class } : {}),
+          ...(typeof t?.source.status === "string" ? { status: t.source.status } : {}),
+          ...(user.length ? { user_packs: user } : {}),
+        };
       });
+  }
+
+  /** Params, check and severity of a built-in rule that user overlays changed (empty for other rules). */
+  paramChanges(rid: string): ParamChange[] {
+    const base = this.builtinRuleProps.get(rid);
+    const r = this.nodes.get(rid);
+    if (!base || !r) return [];
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+    const was = obj(base.params);
+    const now = obj(r.props.params);
+    const out: ParamChange[] = [];
+    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (!same(was[k], now[k])) out.push({ key: k, from: was[k] ?? null, to: now[k] ?? null });
+    if (!same(base.check, r.props.check)) out.push({ key: "check", from: base.check ?? null, to: r.props.check ?? null });
+    if (!same(base.severity, r.props.severity)) out.push({ key: "severity", from: base.severity ?? null, to: r.props.severity ?? null });
+    return out;
   }
 
   ruleEntry(rid: string, via: string[] = [], scope: RuleEntry["scope"] = "self"): RuleEntry {
     const r = this.nodes.get(rid)!;
     const p = r.props;
-    const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : []);
+    const changes = this.paramChanges(rid);
     return {
       id: rid,
       label: r.label,
@@ -621,20 +857,21 @@ export class Graph {
       params: p.params && typeof p.params === "object" && !Array.isArray(p.params) ? (p.params as Record<string, unknown>) : {},
       ...(typeof p.severity === "string" ? { severity: p.severity } : {}),
       check: typeof p.check === "string" ? p.check : null,
-      bulc_tools: list(p.bulc_tools),
-      bulc_rules: list(p.bulc_rules),
+      bulc_tools: listOf(p.bulc_tools),
+      bulc_rules: listOf(p.bulc_rules),
       via,
       scope,
       basis: this.basisOf(rid),
-      ...(r.source.status ? { status: r.source.status } : {}),
+      ...(typeof r.source.status === "string" ? { status: r.source.status } : {}),
       packs: r.packs,
       user_packs: this.userPacks(r.packs),
+      ...(changes.length ? { param_changes: changes } : {}),
     };
   }
 
   /** The non-built-in packs among the given pack ids. */
   userPacks(packs: string[]): string[] {
-    return packs.filter((p) => this.pack(p)?.raw.builtin === false);
+    return packs.filter((p) => this.isUserPack(p));
   }
 
   rulesFor(keys: string[]): RulesFor {
@@ -685,7 +922,7 @@ export class Graph {
     const ids = packId ? (this.pack(packId)?.nodeIds ?? []) : [...this.nodes.keys()];
     const edges = packId ? (this.pack(packId)?.edges ?? []) : this.edges;
     const count = (vals: string[]) => {
-      const m: Record<string, number> = {};
+      const m = Object.create(null) as Record<string, number>; // names such as `constructor` are counted, not looked up
       for (const v of vals) m[v] = (m[v] ?? 0) + 1;
       return Object.fromEntries(Object.entries(m).sort((a, b) => b[1] - a[1] || cmp(a[0], b[0])));
     };
@@ -696,8 +933,8 @@ export class Graph {
       dangling_edges: edges.filter((e) => e.dangling).length,
       classes: count(nodes.map((n) => n.class)),
       relations: count(edges.map((e) => e.p)),
-      source_status: count(nodes.map((n) => n.source.status ?? "(none)")),
-      groups: count(nodes.map((n) => this.vocab.classes[n.class]?.group ?? "?")),
+      source_status: count(nodes.map((n) => (typeof n.source.status === "string" ? n.source.status : "(none)"))),
+      groups: count(nodes.map((n) => asText((has(this.vocab.classes, n.class) ? this.vocab.classes[n.class].group : undefined) ?? "?"))),
     };
   }
 }

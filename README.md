@@ -267,7 +267,9 @@ LLM 이 지식 팩을 쓰는 방식:
 
 - **내장 팩 `sprinkler`** — NFPC 103 · NFTC 103(2026년 시행 개정 반영), NFPC 203 · 609, 스프링클러헤드 형식승인 기준, NFPA 13(요지), FDS 6.10.1 문서·소스와 논문을 근거로, 조항 → 설계 규칙 → 공간 유형·설치 조건과 설비 방식·구성품·용어·현상을 이은 그래프입니다(노드 177개, 관계 521개). 규칙의 수치는 `params` 로 들어 있어, 배치 검토 도구는 코드가 아니라 팩의 값을 읽습니다.
 - **출처 상태** — 모든 노드에 `verified`(원문·공식 공지로 확인) · `verify-recommended`(적용 전 원문 재확인) · `company-material`(회사 자료) · `simulation`(해석 결과) · `project-criterion`(프로젝트 판정 기준) · `draft`(초안) 가운데 하나가 붙고, 도구 결과에 함께 나옵니다. `verified` 가 아닌 값은 확정된 법규 문구가 아닙니다.
-- **사용자 팩** — `%APPDATA%\BULC-MCP\ontology\<팩 id>\`(macOS `~/Library/Application Support/BULC-MCP/ontology`, Linux `~/.config/BULC-MCP/ontology`)에 두는 YAML 폴더입니다. 내장 노드와 같은 id 를 다시 정의하면 그 위에 덧씌워(overlay) 회사 기준으로 구체화할 수 있습니다. 덧씌운 노드는 도구 결과에 어느 팩의 값인지 함께 표시되고, 출처 없이 규칙을 덧씌우면 `draft` 로 내려갑니다. 같은 id 의 팩을 다시 가져오면(`overwrite`) 이전 팩을 `_backup` 폴더에 보관합니다. 내장 팩은 읽기 전용입니다. 형식은 [knowledge/packs/README.md](knowledge/packs/README.md) 에 있습니다.
+- **사용자 팩** — `%APPDATA%\BULC-MCP\ontology\<팩 id>\`(macOS `~/Library/Application Support/BULC-MCP/ontology`, Linux `~/.config/BULC-MCP/ontology`)에 두는 YAML 폴더입니다. 내장 노드와 같은 id 를 다시 정의하면 그 위에 덧씌워(overlay) 회사 기준으로 구체화할 수 있습니다. 덧씌운 노드는 도구 결과에 어느 팩의 값인지 함께 표시되고(근거 조항도 같음), 출처 없이 규칙의 문장·수치나 노드의 이름·요약·조항 문구를 덧씌우면 `draft` 로 내려갑니다. 출처를 붙여 내장 규칙의 수치를 바꾸면 결과에 `built-in limit_m 2.1 → 3.5` 처럼 바뀐 값이 함께 나옵니다. 같은 id 의 팩을 다시 가져오면(`overwrite`) 이전 팩을 `_backup` 폴더에 보관합니다. 내장 팩은 읽기 전용입니다. 형식은 [knowledge/packs/README.md](knowledge/packs/README.md) 에 있습니다.
+- **폴더 이름과 파일 형식** — 폴더 이름이 팩 id 입니다. 소문자·숫자·`.`·`_`·`-` 가 아닌 이름이나 내장 팩 id(`sprinkler`)와 같은 이름의 폴더는 읽지 않고 `bulc_onto_packs` 와 `bulc-mcp doctor` 에 문제로 표시합니다. 모듈은 UTF-8(BOM 허용)로 저장합니다. CP949(ANSI)·UTF-16 파일은 오류로 알리고 읽지도, 고쳐 쓰지도, 가져오지도 않습니다. 한 팩의 문제 목록은 500건까지 보이고 나머지는 건수로 셉니다.
+- **이름으로 찾기** — 내장 노드와 사용자 팩 노드가 같은 이름(이름·영문 이름·별칭)을 쓰면 어느 도구에서도 하나를 고르지 않고 후보와 팩을 보여 줍니다. 이때는 id 로 지정하십시오. `bulc_onto_record_case` 의 `overwrite` 는 설계안을 새로 주는 내용으로 바꿉니다(이전 관계와 검토 결과는 다시 주어야 남습니다).
 - **쓰는 순서** — `bulc_onto_rules_for`(공간의 규칙과 근거) → 배치 → `bulc_onto_check_layout` → BULC `spr_*`·`sim_*` 로 수리계산·해석 → `bulc_onto_record_case`(설계안과 근거 기록) → `bulc_onto_build`(그래프 뷰어). prompts `sprinkler-ontology-design` 과 `build-ontology` 가 이 순서를 안내합니다.
 - **배치 검토가 판정하지 않는 것** — 수평거리는 평면에서 재므로 벽을 통과한 거리입니다. 영역 안에 양쪽이 모두 바닥인 전고(全高) 벽이 있으면 수평거리 PASS 는 REVIEW 가 되며, 벽으로 나뉜 실은 각각 따로 영역(`area`)으로 검토해야 합니다. 수평거리 규칙이 선택되지 않으면 `area` 가 있든 없든 판정은 REVIEW 입니다. 규칙이 정한 덕트·선반·보 아래의 헤드와 개방형 헤드(감열부가 없는 종속 헤드 등)는 부착면 거리를 PASS·FAIL 로 판정하지 않고 REVIEW 로 돌립니다. 폐쇄형 헤드는 역할과 무관하게 부착면 거리를 잽니다. 동시 개방 유량은 규칙이 방수압을 정하면 급수 압력(`supply.pressure_MPa`)도 있어야 PASS 입니다. 장애물 종류는 column, wall, duct, shelf, beam, pipe, light 이고(기둥, 벽, 덕트, 선반, 보, 배관, 조명과 복수형도 인식), 그 밖의 종류는 거부합니다. `space_file` + `layout_file` 을 주면 파일이 배치를 정하고, 함께 준 `area`·`heads` 등의 인자는 쓰지 않았다고 결과에 적습니다.
 - 배치 검토의 PASS 는 규칙 대조 결과일 뿐 인허가 판단이 아닙니다. 적용 전에 원문과 관할 기관의 기준을 확인하고, 성능은 BULC 해석으로 검증하십시오.
@@ -446,9 +448,11 @@ environment variables are listed in the Korean section above.
   `bulc_onto_import` (also `bulc-mcp import-pack <folder>`).
 - **User packs** are YAML folders under `%APPDATA%\BULC-MCP\ontology\<id>\` (macOS `~/Library/Application Support/BULC-MCP/ontology`,
   Linux `~/.config/BULC-MCP/ontology`; override with `BULC_MCP_ONTOLOGY_DIR`). Redefining a built-in node id overlays it, which is how
-  a company pack specialises the base rules; tool results name the pack a value comes from, and a rule overlaid without a source
-  drops to `draft`. Importing a pack over one with the same id (`overwrite`) keeps the previous copy under `_backup`. Built-in packs
-  are read-only. Format: [knowledge/packs/README.md](knowledge/packs/README.md).
+  a company pack specialises the base rules; tool results name the pack a value comes from (basis clauses too), and an overlay of a
+  rule's statement or values, or of a node's name, summary or clause text, without a source of its own drops to `draft`. When a
+  sourced overlay changes the values of a built-in rule, results say so, e.g. `built-in limit_m 2.1 → 3.5`. Importing a pack over
+  one with the same id (`overwrite`) keeps the previous copy under `_backup`. Built-in packs are read-only. Format:
+  [knowledge/packs/README.md](knowledge/packs/README.md).
   Resources: `bulc://ontology/index`, `bulc://ontology/pack/{id}`, `bulc://ontology/node/{id}`.
 - **What the layout check does not judge**: coverage distance is measured in plan, also through walls. A full-height wall inside the
   area with floor on both sides turns a coverage PASS into REVIEW — check each enclosed room as its own `area`. With no coverage rule
@@ -458,6 +462,13 @@ environment variables are listed in the Korean section above.
   supply pressure (`supply.pressure_MPa`) when the rule gives a pressure. Obstacle kinds are column, wall, duct, shelf, beam, pipe,
   light (plurals and the Korean words understood); other kinds are refused. With `space_file` + `layout_file` the files give the
   layout; inline `area`, `heads` and the like are not used, and the result says so.
+- **Folder names and file format**: the folder name is the pack id. A folder whose name is not lower-case letters, digits, `.`, `_`
+  or `-`, or is the id of a built-in pack (`sprinkler`), is not loaded and is reported by `bulc_onto_packs` and `bulc-mcp doctor`.
+  Save modules as UTF-8 (a BOM is fine): a CP949 ("ANSI") or UTF-16 file is reported as an error and is never loaded, rewritten or
+  imported. A pack lists up to 500 findings and counts the rest.
+- **Names**: when a built-in node and a user-pack node share a name (label, English label or alias), no tool picks one; the result
+  lists the candidates with their packs — give the id. `bulc_onto_record_case` with `overwrite` replaces the case with what is given
+  now (earlier relations and check results stay only when given again).
 - A PASS from the layout check is a rule comparison, not an approval: check the original text and your authority's requirements, and
   verify performance with a BULC run.
 

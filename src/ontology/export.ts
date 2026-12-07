@@ -43,9 +43,10 @@ function packOrThrow(g: Graph, packId: string) {
 
 export function packExport(g: Graph, packId: string): PackExport {
   const st = packOrThrow(g, packId);
+  const defs = new Map(st.raw.nodes.map((x) => [x.id, x]));
   const nodes: ExportedNode[] = st.nodeIds.map((id) => {
     const n = g.nodes.get(id)!;
-    const def = st.raw.nodes.find((x) => x.id === id);
+    const def = defs.get(id);
     const own: Record<string, unknown> = {};
     if (def) for (const k of ["id", "class", "label", "label_en", "aliases", "summary", "props", "source", "rel"] as const) if (def[k] !== undefined) own[k] = def[k];
     return {
@@ -57,7 +58,7 @@ export function packExport(g: Graph, packId: string): PackExport {
       ...(n.summary ? { summary: n.summary } : {}),
       ...(Object.keys(n.props).length ? { props: n.props } : {}),
       ...(Object.keys(n.source).length ? { source: n.source } : {}),
-      module: st.raw.nodes.find((x) => x.id === id)?.module ?? n.module,
+      module: def?.module ?? n.module,
       packs: n.packs,
       ...(st.ownIds.has(id) ? {} : { overlay: true }),
       own,
@@ -118,9 +119,10 @@ function ttlString(v: string): string {
 function ttlLiteral(v: unknown, lang?: string): string {
   if (typeof v === "boolean") return `"${v}"^^xsd:boolean`;
   if (typeof v === "number" && Number.isFinite(v)) {
-    if (Number.isInteger(v)) return `"${v}"^^xsd:integer`;
     const s = String(v);
-    return /e/i.test(s) ? `"${s}"^^xsd:double` : `"${s}"^^xsd:decimal`;
+    // an integer that JavaScript prints with an exponent (1e+21) is not an xsd:integer literal: write it as a double
+    if (/e/i.test(s)) return `"${s}"^^xsd:double`;
+    return Number.isInteger(v) ? `"${s}"^^xsd:integer` : `"${s}"^^xsd:decimal`;
   }
   const s = typeof v === "string" ? v : JSON.stringify(v);
   return lang ? `${ttlString(s)}@${lang}` : ttlString(s);
@@ -200,7 +202,8 @@ export function toTurtle(g: Graph, packId: string): string {
     if (src) parts.push(`    dcterms:source ${ttlLiteral(src)}`);
     for (const [k, v] of Object.entries(n.props)) {
       if (v === null || v === undefined) continue;
-      parts.push(`    ${own}:p_${pctLocal(k)} ${ttlLiteral(v)}`);
+      // "p-" never starts a relation (snake_case) or class (UpperCamelCase) name, so a prop cannot share a relation's IRI
+      parts.push(`    ${own}:p-${pctLocal(k)} ${ttlLiteral(v)}`);
     }
     for (const e of bySubject.get(id) ?? []) parts.push(`    ${term("relations", e.p)} ${nodeName(e.o)}`);
     out.push(`${parts.join(" ;\n")} .`, "");
@@ -227,6 +230,7 @@ export interface ViewerNode {
 export function graphJson(g: Graph, packId: string) {
   const st = packOrThrow(g, packId);
   const ids = new Set(st.nodeIds);
+  const mine = new Set(st.nodeIds);
   const edges = st.edges.filter((e) => !e.dangling);
   for (const e of edges) {
     ids.add(e.s);
@@ -252,7 +256,7 @@ export function graphJson(g: Graph, packId: string) {
       ...(src ? { source: src } : {}),
       ...(typeof n.source.url === "string" ? { url: n.source.url } : {}),
       packs: n.packs,
-      ...(st.nodeIds.includes(id) ? {} : { external: true }),
+      ...(mine.has(id) ? {} : { external: true }),
     };
   });
   return {
@@ -274,8 +278,8 @@ export function statsJson(g: Graph, packId: string) {
     built: new Date().toISOString(),
     ...g.stats(packId),
     modules: st.raw.modules.map((m) => ({ file: m.file, module: m.module, nodes: m.nodes })),
-    errors: st.issues.filter((i) => i.level === "error").length,
-    warnings: st.issues.filter((i) => i.level === "warning").length,
+    errors: st.counts.errors,
+    warnings: st.counts.warnings,
   };
 }
 

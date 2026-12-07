@@ -60,7 +60,7 @@ describe("overlay provenance", () => {
     assert.equal(rule.status, "draft");
   });
 
-  test("an overlay with its own source keeps that source's status; a label-only overlay keeps the base status", () => {
+  test("an overlay with its own source keeps that source's status; an unsourced label overlay is draft", () => {
     const userDir = tmp();
     fs.cpSync(path.join(FIX, "user", "acme"), path.join(userDir, "acme"), { recursive: true });
     writePack(userDir, "u2", { "10_nodes.yaml": nodesYaml("  - id: RULE:SKIP-2P0\n    class: DesignRule\n    label: \"헤드 간격 별칭\"\n") });
@@ -68,8 +68,10 @@ describe("overlay provenance", () => {
     assert.equal(s.graph().nodes.get("RULE:COV-2P0").source.status, "company-material");
     assert.ok(!s.graph().pack("acme").issues.some((i) => i.code === "overlay_unsourced"));
     assert.deepEqual(s.graph().pack("acme").overlays.get("RULE:COV-2P0"), { base: ["demo"], rule_changes: ["params"], unsourced: false });
-    assert.equal(s.graph().nodes.get("RULE:SKIP-2P0").source.status, "verify-recommended", "no rule field changed");
-    assert.deepEqual(s.graph().pack("u2").overlays.get("RULE:SKIP-2P0").rule_changes, []);
+    // the label is text a user reads as the rule's: changed without a source of its own, the node is draft
+    assert.equal(s.graph().nodes.get("RULE:SKIP-2P0").source.status, "draft", "label changed without a source");
+    assert.deepEqual(s.graph().pack("u2").overlays.get("RULE:SKIP-2P0"), { base: ["demo"], rule_changes: [], text_changes: ["label"], unsourced: true });
+    assert.ok(s.graph().pack("u2").issues.some((i) => i.code === "overlay_unsourced"));
   });
 
   test("write results carry the overlay and every warning (the overlay warning is not filtered)", () => {
@@ -362,16 +364,18 @@ describe("pack folders that are links", () => {
 });
 
 describe("names that match several nodes", () => {
-  test("rules_for prefers spaces and conditions; other lookups list the candidates", () => {
+  test("every lookup lists the candidates (rules_for too: no class is preferred); an id always wins", () => {
     const userDir = tmp();
     writePack(userDir, "amb", {
       "10_n.yaml": nodesYaml('  - id: SPACE:Amb-Space\n    class: SpaceType\n    label: "중복 이름"\n  - id: PHEN:Amb-Phen\n    class: Phenomenon\n    label: "중복 이름"\n  - id: RULE:AMB-RULE\n    class: DesignRule\n    label: "중복 규칙"\n    props: {statement: "가상 규칙.", params: {}, severity: info, check: null}\n    rel:\n      - [applies_to, SPACE:Amb-Space]\n'),
     });
     const s = open(userDir);
-    const r = s.rulesFor(["중복 이름"]);
+    const both = (e) => e instanceof OntologyError && /matches 2 nodes/.test(e.message) && e.message.includes("PHEN:Amb-Phen") && e.message.includes("SPACE:Amb-Space");
+    assert.throws(() => s.rulesFor(["중복 이름"]), both);
+    assert.throws(() => s.describe("중복 이름"), both);
+    const r = s.rulesFor(["SPACE:Amb-Space"]);
     assert.equal(r.targets[0].id, "SPACE:Amb-Space");
     assert.ok(r.rules.some((x) => x.id === "RULE:AMB-RULE"));
-    assert.throws(() => s.describe("중복 이름"), (e) => e instanceof OntologyError && /matches 2 nodes/.test(e.message) && e.message.includes("PHEN:Amb-Phen") && e.message.includes("SPACE:Amb-Space"));
     assert.equal(s.describe("SPACE:Amb-Space").id, "SPACE:Amb-Space", "an id always wins");
   });
 });

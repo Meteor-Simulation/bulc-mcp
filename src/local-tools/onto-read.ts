@@ -1,7 +1,7 @@
 // Read-only bulc_onto_* tools: packs, search, describe, neighbors, path, rules_for.
-import type { Graph } from "../ontology/graph.js";
+import { paramChangeText, type Graph } from "../ontology/graph.js";
 import { obj, readOnly, type LocalTool } from "./types.js";
-import { clip, fmtIssues, fmtValue, guard, intArg, listArg, nodeTag, oneLine, ONTO_PREFIX, result, statusTag, textArg, userTag } from "./onto-common.js";
+import { clip, fmtIssues, fmtValue, guard, intArg, listArg, nameText, nodeTag, oneLine, ONTO_PREFIX, result, statusTag, textArg, userTag } from "./onto-common.js";
 
 const countLine = (m: Record<string, number>, max = 12) =>
   Object.entries(m)
@@ -37,17 +37,21 @@ export const ontoPacks: LocalTool = {
           `  check kinds: ${d.vocabulary.check_kinds.map(oneLine).join(", ")}`,
         ];
         if (d.issues.length) lines.push(`  findings ${countLine(d.issue_counts)}`, ...fmtIssues(d.issues.filter((i) => i.level === "error").concat(d.issues.filter((i) => i.level === "warning")), 20));
+        if (d.issues_unlisted) lines.push(`  … ${d.issues_unlisted} more findings counted above but not listed / 나머지 ${d.issues_unlisted}건은 목록에서 생략`);
         return result(lines.join("\n"), d as unknown as Record<string, unknown>);
       }
       const packs = ctx.onto.summaries();
+      // folders of the user folder that are not loaded (and interrupted imports) come first: a check-up shows the first lines
+      const folderIssues = ctx.onto.listIssues();
       const lines = [`온톨로지 팩 ${packs.length}개 / ${packs.length} pack(s) — user folder ${ctx.onto.userDir}`];
+      if (folderIssues.length) lines.push(`  사용자 폴더 문제 ${folderIssues.length}건 / user folder problems:`, ...fmtIssues(folderIssues, 5));
       for (const p of packs) {
         lines.push(`- ${p.id} (${p.builtin ? "built-in" : "user"}) v${oneLine(p.version ?? "-")} — ${clip(p.title, 120)}: ${p.nodes} nodes · ${p.edges} relations · errors ${p.errors} · warnings ${p.warnings}`);
         lines.push(`    classes ${countLine(p.classes)}`);
         lines.push(`    status ${countLine(p.source_status)}`);
       }
       if (!packs.some((p) => !p.builtin)) lines.push("사용자 팩이 없습니다 — bulc_onto_create_pack 으로 만들거나 bulc_onto_import 로 가져오십시오 / no user pack yet.");
-      return result(lines.join("\n"), { user_dir: ctx.onto.userDir, builtin_dir: ctx.onto.builtinDir, packs });
+      return result(lines.join("\n"), { user_dir: ctx.onto.userDir, builtin_dir: ctx.onto.builtinDir, packs, ...(folderIssues.length ? { issues: folderIssues } : {}) });
     }),
 };
 
@@ -88,6 +92,9 @@ export const ontoSearch: LocalTool = {
     }),
 };
 
+/** A list of pack values as "a, b" (an entry that is not text is shown as JSON). */
+const listText = (v: unknown[]): string => v.map((x) => (typeof x === "string" ? x : fmtValue(x, 60))).join(", ");
+
 function describeText(g: Graph, d: ReturnType<Graph["describe"]>): string {
   const L = [`${d.id} · ${oneLine(d.class_label)} (${d.class}) · ${clip(d.label, 120)}${d.label_en ? ` (${clip(d.label_en, 120)})` : ""}${userTag(g, d.packs)}`];
   if (d.aliases.length) L.push(`별칭 / aliases  ${clip(d.aliases.join(", "), 300)}`);
@@ -95,9 +102,9 @@ function describeText(g: Graph, d: ReturnType<Graph["describe"]>): string {
   const p = d.props;
   if (d.class === "DesignRule") {
     L.push(`규칙 / rule  ${clip(p.statement ?? "-", 1000)}`);
-    L.push(`  severity ${clip(p.severity ?? "-", 20)} · check ${clip(p.check ?? "null", 40)} · params ${fmtValue(p.params ?? {}, 200)}`);
-    if (Array.isArray(p.bulc_tools) && p.bulc_tools.length) L.push(`  BULC tools ${clip(p.bulc_tools.join(", "), 300)}`);
-    if (Array.isArray(p.bulc_rules) && p.bulc_rules.length) L.push(`  BULC rules ${clip(p.bulc_rules.join(", "), 300)}`);
+    L.push(`  severity ${p.severity == null ? "-" : nameText(p.severity, 20)} · check ${p.check == null ? "null" : nameText(p.check, 40)} · params ${fmtValue(p.params ?? {}, 200)}`);
+    if (Array.isArray(p.bulc_tools) && p.bulc_tools.length) L.push(`  BULC tools ${clip(listText(p.bulc_tools), 300)}`);
+    if (Array.isArray(p.bulc_rules) && p.bulc_rules.length) L.push(`  BULC rules ${clip(listText(p.bulc_rules), 300)}`);
   }
   const other = Object.entries(p).filter(([k, v]) => !(d.class === "DesignRule" && ["statement", "severity", "check", "params", "bulc_tools", "bulc_rules"].includes(k)) && v !== null && v !== undefined && v !== "");
   if (other.length) {
@@ -247,18 +254,20 @@ export const ontoRulesFor: LocalTool = {
       const r = ctx.onto.rulesFor(ids);
       const g = ctx.onto.graph();
       const L = [
-        `${r.targets.map((t) => `${t.id} ${clip(t.label, 60)}`).join(", ")} — 적용 규칙 ${r.rules.length}건${r.scope_up.length ? ` · 상위 ${r.scope_up.join(", ")}` : ""}${r.scope_down.length ? ` · 하위 ${r.scope_down.join(", ")}` : ""}`,
+        `${r.targets.map((t) => `${t.id} ${clip(t.label, 60)}${nodeTag(g, t.id)}`).join(", ")} — 적용 규칙 ${r.rules.length}건${r.scope_up.length ? ` · 상위 ${r.scope_up.join(", ")}` : ""}${r.scope_down.length ? ` · 하위 ${r.scope_down.join(", ")}` : ""}`,
       ];
       for (const t of r.targets.filter((x) => x.class !== "SpaceType" && x.class !== "InstallCondition"))
         L.push(`  ⚠ ${t.id} 는 공간 유형·설치 조건이 아닙니다 (${t.class}) / is not a space type or installation condition — rules_for takes SPACE:… / COND:… ids; for other nodes use bulc_onto_neighbors.`);
       const w = Math.max(10, ...r.rules.map((x) => x.id.length));
       for (const x of r.rules) {
-        const basis = x.basis.slice(0, 3).map((b) => `${b.id}${b.status ? `[${oneLine(b.status)}]` : ""}`).join(", ") || "-";
+        // basis from (or overlaid by) a user pack is marked like the rule itself
+        const basis = x.basis.slice(0, 3).map((b) => `${b.id}${b.status ? `[${nameText(b.status)}]` : ""}${b.user_packs?.length ? ` [user pack: ${b.user_packs.map(oneLine).join(", ")}]` : ""}`).join(", ") || "-";
         // where the rule's text comes from: an overlay by a user pack, or a rule of a user pack
         const overlay = !x.user_packs.length ? "" : x.packs.length > 1 ? ` (overlay: ${x.user_packs.map(oneLine).join(", ")})` : userTag(g, x.packs);
-        L.push(`  ${x.id.padEnd(w)} ${clip(x.severity ?? "?", 10).padEnd(7)} ${clip(x.check ?? "manual", 30)}  ${clip(x.label, 80)} ${statusTag(g, x.status)}${overlay}`);
+        L.push(`  ${x.id.padEnd(w)} ${(x.severity === undefined ? "?" : nameText(x.severity, 10)).padEnd(7)} ${x.check === null ? "manual" : nameText(x.check, 30)}  ${clip(x.label, 80)} ${statusTag(g, x.status)}${overlay}`);
         L.push(`  ${" ".repeat(w)} ${clip(x.statement, 110)}`);
         L.push(`  ${" ".repeat(w)} params ${fmtValue(x.params, 100)} · basis ${basis}${x.scope !== "self" ? ` · via ${x.via.join(", ")} (${x.scope})` : ""}${x.bulc_tools.length ? ` · tools ${clip(x.bulc_tools.join(", "), 200)}` : ""}`);
+        if (x.param_changes?.length) L.push(`  ${" ".repeat(w)} ⚠ 사용자 팩이 내장 규칙 값을 바꿈 / changed by a user pack: ${paramChangeText(x.param_changes)}`);
       }
       if (!r.rules.length) L.push("  적용되는 설계 규칙이 없습니다 / no design rule applies — check the id with bulc_onto_search.");
       return result(L.join("\n"), r as unknown as Record<string, unknown>);
