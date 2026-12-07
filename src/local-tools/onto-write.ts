@@ -9,9 +9,13 @@ const need = (what: string) => result(`${what} 가 필요합니다 / ${what} is 
 
 const str = (description?: string) => ({ type: "string", ...(description ? { description } : {}) });
 const strs = (description?: string) => ({ type: "array", items: { type: "string" }, ...(description ? { description } : {}) });
+// Arguments that take several forms carry a list of types (not a bare anyOf): clients that only read "type" still see
+// every accepted form, and the keywords of each form (items, properties) apply only to values of that form.
 /** Ids or names: a list, or one comma-separated string. */
-const idsOrText = (description: string) => ({ anyOf: [{ type: "array", items: { type: "string" } }, { type: "string" }], description });
+const idsOrText = (description: string) => ({ type: ["array", "string"], items: { type: "string" }, description });
 const anyObject = (description: string) => ({ type: "object", additionalProperties: true, description });
+/** An object, or the same object sent as JSON text. */
+const objectOrText = (description: string) => ({ type: ["object", "string"], additionalProperties: true, description });
 
 const nodeSchema = {
   type: "object",
@@ -57,7 +61,8 @@ const relationDefSchema = {
 
 /** "overlay of sprinkler — changes params (no source of its own: effective status draft)". */
 function overlayText(o: OverlayInfo): string {
-  return `overlay of ${o.base.map(oneLine).join(" + ")}${o.rule_changes.length ? ` — changes ${o.rule_changes.join(", ")}` : ""}${o.unsourced ? " — 자체 출처가 없어 유효 상태는 draft / no source of its own: effective status draft" : ""}`;
+  const changes = [...o.rule_changes, ...(o.text_changes ?? [])].map(oneLine);
+  return `overlay of ${o.base.map(oneLine).join(" + ")}${changes.length ? ` — changes ${changes.join(", ")}` : ""}${o.unsourced ? " — 자체 출처가 없어 유효 상태는 draft / no source of its own: effective status draft" : ""}`;
 }
 
 export const ontoCreatePack: LocalTool = {
@@ -241,8 +246,8 @@ const checkItemSchema = {
     rule: str("DesignRule id"),
     check: str("Check kind"),
     verdict: str("PASS | FAIL | REVIEW | MANUAL | N/A"),
-    measured: { anyOf: [{ type: "number" }, { type: "string" }] },
-    limit: { anyOf: [{ type: "number" }, { type: "string" }] },
+    measured: { type: ["number", "string"] },
+    limit: { type: ["number", "string"] },
     unit: str(),
   },
   required: ["rule", "verdict"],
@@ -258,7 +263,8 @@ export const ontoRecordCase: LocalTool = {
       "the spaces / conditions, derived_from the rules (also those in checks), supersedes an earlier case, judged_by a criterion (CRIT id, or " +
       "text that becomes a Criterion node). simulation stores the BULC evidence as a Simulation node (status simulation, produced_by PROD:BULC, " +
       "evidenced_by from the case); assumptions are required when results are given. checks may be the structuredContent of " +
-      "bulc_onto_check_layout. Without ids new ids are made; an id that already exists is refused unless overwrite is true. Record only " +
+      "bulc_onto_check_layout. Without ids new ids are made; an id that already exists is refused unless overwrite is true, which replaces " +
+      "the stored case (old relations and checks are kept only when given again). Record only " +
       "results a tool returned. 설계안과 BULC 근거를 기록합니다.",
     inputSchema: obj(
       {
@@ -274,7 +280,7 @@ export const ontoRecordCase: LocalTool = {
             space: idsOrText("Space type ids or names (SPACE:…)"),
             conditions: idsOrText("Installation condition ids or names (COND:…)"),
             rules: idsOrText("Design rule ids (RULE:…)"),
-            layout: { anyOf: [{ type: "string" }, { type: "object", additionalProperties: true }], description: "Layout reference: a file path or the layout object" },
+            layout: { type: ["string", "object"], additionalProperties: true, description: "Layout reference: a file path or the layout object" },
             supersedes: str("Earlier case id"),
             status: { type: "string", enum: ["draft", "project-criterion"] },
           },
@@ -289,29 +295,40 @@ export const ontoRecordCase: LocalTool = {
             label_en: str(),
             summary: str(),
             tool: str("BULC tool that produced the results, e.g. spr_run_calc"),
-            inputs: { anyOf: [anyObject("Inputs of the run"), { type: "string" }] },
-            results: { anyOf: [anyObject("Results as the tool returned them"), { type: "string" }] },
-            assumptions: { anyOf: [{ type: "array", items: { type: "string" } }, { type: "string" }, anyObject("Assumptions by name")], description: "Required with results" },
+            inputs: objectOrText("Inputs of the run"),
+            results: objectOrText("Results as the tool returned them"),
+            assumptions: {
+              type: ["array", "string", "object"],
+              items: { type: "string" },
+              additionalProperties: true,
+              description: "Required with results: a list, one text, or assumptions by name",
+            },
             project_file: str("Absolute path of the BULC project"),
           },
           required: ["label"],
         },
         checks: {
-          anyOf: [anyObject("structuredContent of bulc_onto_check_layout ({results: [...]})"), { type: "array", items: checkItemSchema }],
-          description: "bulc_onto_check_layout result or a list of {rule, verdict, measured, limit}",
+          type: ["object", "array"],
+          items: checkItemSchema,
+          additionalProperties: true,
+          description: "structuredContent of bulc_onto_check_layout ({results: [...]}) or a list of {rule, verdict, measured, limit}",
         },
         criterion: {
-          anyOf: [
-            { type: "string", description: "CRIT id, or criterion text (becomes a Criterion node)" },
-            { type: "object", properties: { id: str(), label: str(), summary: str(), statement: str(), props: anyObject("Machine params") }, required: ["label"], additionalProperties: true },
-          ],
-          description: "CRIT id, criterion text, or {id?, label, summary?, statement?}",
+          type: ["string", "object"],
+          properties: { id: str(), label: str(), summary: str(), statement: str(), props: anyObject("Machine params") },
+          required: ["label"],
+          additionalProperties: true,
+          description: "CRIT id, criterion text (becomes a Criterion node), or {id?, label, summary?, statement?}",
         },
-        overwrite: { type: "boolean", description: "Update a case / simulation / criterion whose id already exists (default false: refused)" },
+        overwrite: {
+          type: "boolean",
+          description: "Replace a case / simulation / criterion whose id already exists: the stored node is replaced by what is given now (default false: refused)",
+        },
       },
       ["pack", "case"],
     ),
-    annotations: { title: "Record a design case and its evidence", ...writeHints, idempotentHint: false },
+    // overwrite replaces a stored case (its old relations and checks are not kept): destructive
+    annotations: { title: "Record a design case and its evidence", ...writeHints, destructiveHint: true, idempotentHint: false },
   },
   run: (args, ctx) =>
     guard(() => {
@@ -369,9 +386,11 @@ export const ontoBuild: LocalTool = {
       const pack = textArg(args, "pack");
       if (!pack) return need("pack");
       const r = ctx.onto.build(pack, { export: boolArg(args, "export") });
-      const L = [`${pack}: ${r.ok ? "검증 통과 / valid" : "오류 / errors"} — errors ${r.errors.length} · warnings ${r.warnings.length}`];
+      // counts is there when the pack has more findings than are listed: the totals come from it
+      const L = [`${clip(pack, 64)}: ${r.ok ? "검증 통과 / valid" : "오류 / errors"} — errors ${r.counts?.errors ?? r.errors.length} · warnings ${r.counts?.warnings ?? r.warnings.length}`];
       if (r.errors.length) L.push(...fmtIssues(r.errors, 30), "오류를 고친 뒤 다시 빌드하십시오 / fix the errors and build again.");
-      if (r.warnings.length) L.push(`  warnings by kind: ${Object.entries(r.warning_counts).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
+      if (r.warnings.length) L.push(`  warnings by kind: ${Object.entries(r.warning_counts).map(([k, n]) => `${oneLine(k)} ${n}`).join(" · ")}`);
+      if (r.counts?.unlisted) L.push(`  … ${r.counts.unlisted} more findings counted but not listed (all findings by kind: ${Object.entries(r.counts.codes).map(([k, n]) => `${oneLine(k)} ${n}`).join(" · ")})`);
       if (r.paths) L.push(`내보내기 / exported to ${r.paths.dir}`, `  graph viewer: ${r.paths.html}`, `  ${r.paths.json}`, `  ${r.paths.ttl}`);
       else if (r.ok) L.push("내보내지 않음 / not exported (export: false)");
       return result(L.join("\n"), { ...r, errors: r.errors, warnings: r.warnings.slice(0, 200) }, !r.ok);
@@ -409,8 +428,8 @@ export const ontoImport: LocalTool = {
       if (r.only_in_previous.length)
         L.push(`  이전 팩에만 있던 파일 / files only the previous pack had (now in the backup): ${r.only_in_previous.slice(0, 20).map(oneLine).join(", ")}${r.only_in_previous.length > 20 ? ` … +${r.only_in_previous.length - 20}` : ""}`);
       if (r.overlaid.length) {
-        const changed = r.overlaid.filter((o) => o.rule_changes.length);
-        L.push(`  덮어쓴 기존 노드 / overlays ${r.overlaid.length} node(s) of other packs${changed.length ? `; rule fields changed in ${changed.length}` : ""}:`);
+        const changed = r.overlaid.filter((o) => o.rule_changes.length || o.text_changes?.length);
+        L.push(`  덮어쓴 기존 노드 / overlays ${r.overlaid.length} node(s) of other packs${changed.length ? `; rule fields or text changed in ${changed.length}` : ""}:`);
         for (const o of (changed.length ? changed : r.overlaid).slice(0, 15)) L.push(`    ${o.id} — ${overlayText(o)}`);
         if ((changed.length ? changed : r.overlaid).length > 15) L.push(`    … +${(changed.length ? changed : r.overlaid).length - 15} (structuredContent.overlaid)`);
       }

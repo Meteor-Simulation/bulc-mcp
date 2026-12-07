@@ -25,8 +25,8 @@
 //                measured = the smallest distance / width ratio (× width), limit = spacing_factor
 import fs from "node:fs";
 import path from "node:path";
-import type { Graph, RuleEntry } from "./graph.js";
-import { clipLine, oneLine } from "./text.js";
+import { paramChangeText, type Graph, type RuleEntry } from "./graph.js";
+import { clipLine, nameText, oneLine } from "./text.js";
 import { OntologyError } from "./types.js";
 
 const EPS = 1e-9;
@@ -125,6 +125,8 @@ export interface CheckResult {
   packs: string[];
   /** The user packs among them (not built-in). */
   user_packs: string[];
+  /** Params, check or severity of a built-in rule that a user overlay changed. */
+  param_changes?: RuleEntry["param_changes"];
 }
 
 export interface LayoutReport {
@@ -1382,6 +1384,7 @@ export function checkLayout(g: Graph, input: LayoutInput | Record<string, unknow
       via: r.via,
       packs: [...(r.packs ?? [])],
       user_packs: [...(r.user_packs ?? userPacksOf(r.packs ?? []))],
+      ...(r.param_changes?.length ? { param_changes: r.param_changes } : {}),
     };
     const spec = r.check ? (Object.hasOwn(CHECKS, r.check) ? CHECKS[r.check] : undefined) : undefined;
     let part: Outcome;
@@ -1466,15 +1469,18 @@ export function formatLayoutReport(rep: LayoutReport): string {
       .join(" · ")}${s.spaces.length ? ` · 공간 ${s.spaces.join(", ")}` : ""}`,
   ];
   for (const r of rep.results) {
+    // pack text (check kind, severity, status, basis) is data: one line, clipped; basis from a user pack is marked
     const basis = r.basis
       .slice(0, 2)
-      .map((b) => `${oneLine(b.id)}${b.status ? ` [${oneLine(b.status)}]` : ""}`)
+      .map((b) => `${oneLine(b.id)}${b.status ? ` [${nameText(b.status)}]` : ""}${b.user_packs?.length ? ` [user pack: ${b.user_packs.map(oneLine).join(", ")}]` : ""}`)
       .join(", ") || "-";
-    const user = r.user_packs ?? [];
+    const user = (r.user_packs ?? []).map(oneLine);
     const origin = user.length ? (r.packs.length > 1 ? ` (overlay: ${user.join(", ")})` : ` [user pack: ${user.join(", ")}]`) : "";
-    const head = `${r.verdict.padEnd(6)} ${oneLine(r.rule)} (${r.check ?? "manual"}, ${r.severity ?? "?"}${r.status ? `, ${oneLine(r.status)}` : ""})${origin}`;
+    const head = `${r.verdict.padEnd(6)} ${oneLine(r.rule)} (${r.check == null ? "manual" : nameText(r.check)}, ${r.severity == null ? "?" : nameText(r.severity, 12)}${r.status ? `, ${nameText(r.status)}` : ""})${origin}`;
+    const changed = r.param_changes?.length ? `         ⚠ 사용자 팩이 내장 규칙 값을 바꿈 / changed by a user pack: ${paramChangeText(r.param_changes)}` : "";
     if (r.verdict === "MANUAL") {
       L.push(`${head}  ${clipLine(r.statement ?? r.label, 200)}`);
+      if (changed) L.push(changed);
       continue;
     }
     const val =
@@ -1482,6 +1488,7 @@ export function formatLayoutReport(rep: LayoutReport): string {
         ? `  측정 ${fmtVal(r.measured)}${r.unit && typeof r.measured === "number" ? ` ${r.unit}` : ""} / 한계 ${fmtVal(r.limit)}${r.unit && typeof r.limit === "number" ? ` ${r.unit}` : ""}`
         : "";
     L.push(`${head}${val}  ← ${basis}`);
+    if (changed) L.push(changed);
     if (r.check === "coverage" && r.details.at)
       L.push(
         `         worst point (${(r.details.at as number[]).join(", ")}) · ${r.details.points} points · covered ${(Number(r.details.share_covered) * 100).toFixed(1)}% · bound ${fmtVal(r.details.max_bound_m)} m`,

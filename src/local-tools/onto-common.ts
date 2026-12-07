@@ -1,8 +1,9 @@
 // Shared helpers of the bulc_onto_* tools: results with readable text + structuredContent, error mapping, argument
 // reading with clear argument errors, and formatting that keeps pack text (data) on one line.
 import type { Graph } from "../ontology/graph.js";
-import { clipLine, oneLine } from "../ontology/text.js";
+import { asText, clipLine, nameText, oneLine } from "../ontology/text.js";
 import { OntologyError, type Issue } from "../ontology/types.js";
+import { cleanIssue } from "../ontology/validate.js";
 import type { ToolResult } from "../results.js";
 
 /** First sentence of every bulc_onto_* description. */
@@ -29,11 +30,24 @@ function fileHint(msg: string): string {
   return "";
 }
 
+/**
+ * An error message as printed: the message's own lines are kept (a heading and one "- …" line per finding), but every
+ * line is made one line and clipped, so pack text quoted inside a message cannot start a line of its own.
+ */
+export function errorText(msg: unknown, maxLines = 60): string {
+  const lines = asText(msg)
+    .split(/\r\n|\n/)
+    .map((l) => clipLine(l, 1200))
+    .filter(Boolean);
+  return (lines.length > maxLines ? [...lines.slice(0, maxLines), `… +${lines.length - maxLines}`] : lines).join("\n");
+}
+
 export function errorResult(err: unknown): ToolResult {
   if (err instanceof OntologyError) {
-    return result(err.message, { error: err.message, ...(err.issues.length ? { issues: err.issues } : {}) }, true);
+    const msg = errorText(err.message);
+    return result(msg, { error: msg, ...(err.issues.length ? { issues: err.issues.map(cleanIssue) } : {}) }, true);
   }
-  const msg = oneLine(err instanceof Error ? err.message : String(err));
+  const msg = clipLine(err instanceof Error ? err.message : asText(err), 1200);
   return result(`ontology error: ${msg}${fileHint(msg)}`, { error: msg }, true);
 }
 
@@ -133,7 +147,12 @@ export const clip = (s: unknown, n: number): string => clipLine(s, n);
 export { oneLine };
 
 export function fmtValue(v: unknown, max = 120): string {
-  const s = typeof v === "object" && v !== null ? JSON.stringify(v) : String(v);
+  let s: string;
+  try {
+    s = typeof v === "object" && v !== null ? (JSON.stringify(v) ?? "") : asText(v);
+  } catch {
+    s = asText(v);
+  }
   return clipLine(s, max);
 }
 
@@ -144,7 +163,9 @@ export function fmtIssues(issues: Issue[], max = 15): string[] {
 }
 
 export const statusTag = (g: Graph, status: string | undefined | null) =>
-  status ? `[${oneLine(status)}${g.statusText(status) ? `: ${oneLine(g.statusText(status).split(" / ")[0])}` : ""}]` : "[출처 상태 없음 / no source status]";
+  status ? `[${nameText(status)}${g.statusText(status) ? `: ${clipLine(g.statusText(status).split(" / ")[0], 120)}` : ""}]` : "[출처 상태 없음 / no source status]";
+
+export { nameText };
 
 /** " [user pack: a, b]" when any of the packs is not built-in — marks text that comes from the user's own packs. */
 export function userTag(g: Graph, packs: readonly string[]): string {

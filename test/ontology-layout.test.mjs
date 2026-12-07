@@ -477,13 +477,15 @@ describe("layout checker — exactness, limits and pack text", () => {
     for (const bad of [0.5, 0, -2, "x"]) assert.throws(() => run({ rules: ["RULE:FLOW-80"], heads: two, design_heads: bad }), /positive whole number/, String(bad));
   });
 
-  test("user-pack rules are marked; names resolve to the class the argument expects", () => {
-    const rep = run({ rules: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3 });
-    assert.equal(rep.results[0].rule, "RULE:LX-ATT-UNDER", "alias of a rule beats the label of a condition for rules");
+  test("user-pack rules are marked; a name of a built-in node and of a user-pack node is ambiguous for rules and space alike", () => {
+    const rep = run({ rules: ["RULE:LX-ATT-UNDER"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3 });
+    assert.equal(rep.results[0].rule, "RULE:LX-ATT-UNDER");
     assert.deepEqual(rep.results[0].user_packs, ["layoutx"]);
     assert.match(formatLayoutReport(rep), /RULE:LX-ATT-UNDER \(attach, error, draft\) \[user pack: layoutx\]/);
-    const sp = run({ space: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3, obstacles: [] });
-    assert.deepEqual(sp.summary.spaces, ["COND:Duct-Over"], "the condition's label for space");
+    // '덕트 하부': label of the built-in COND:Duct-Over and alias of the user pack's rule — never resolved by class
+    const both = (e) => /matches 2 nodes/.test(e.message) && e.message.includes("RULE:LX-ATT-UNDER") && e.message.includes("COND:Duct-Over") && e.message.includes("user pack: layoutx");
+    assert.throws(() => run({ rules: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3 }), both);
+    assert.throws(() => run({ space: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3, obstacles: [] }), both);
   });
 
   test("pack text is printed on one line", () => {

@@ -44,14 +44,16 @@ if (SUBCOMMANDS.has(firstArg ?? "")) {
   const { runCli } = await import("./setup/cli.js");
   process.exit(await runCli(process.argv.slice(2)));
 }
-// A mistyped sub-command ("bulc-mcp stup") must not start the MCP server and wait silently on stdin: the help goes to
-// stderr (stdout stays empty) and the exit code is 1. No argument, or options only, starts the server as before.
-if (firstArg !== undefined && firstArg !== "" && !firstArg.startsWith("-")) {
+// A mistyped sub-command ("bulc-mcp stup") or option ("bulc-mcp --hlep") must not start the MCP server and wait silently
+// on stdin: the help goes to stderr (stdout stays empty) and the exit code is 1. The server itself takes no arguments:
+// no argument (or an empty one) starts it.
+if (firstArg !== undefined && firstArg !== "") {
   const { helpText } = await import("./setup/cli.js");
+  const option = firstArg.startsWith("-");
   const shown = oneLine(firstArg).slice(0, 40);
-  const near = closest(firstArg, [...SUBCOMMANDS].filter((c) => !c.startsWith("-")), 1);
+  const near = closest(firstArg, [...SUBCOMMANDS].filter((c) => c.startsWith("-") === option), 1);
   console.error(
-    `bulc-mcp: 알 수 없는 명령 / unknown command: ${shown}${near.length ? ` — ${near[0]} 을(를) 뜻하셨나요? / did you mean ${near[0]}?` : ""}\n\n${helpText(readPackageVersion())}`,
+    `bulc-mcp: ${option ? "알 수 없는 옵션 / unknown option" : "알 수 없는 명령 / unknown command"}: ${shown}${near.length ? ` — ${near[0]} 을(를) 뜻하셨나요? / did you mean ${near[0]}?` : ""}\n\n${helpText(readPackageVersion())}`,
   );
   process.exit(1);
 }

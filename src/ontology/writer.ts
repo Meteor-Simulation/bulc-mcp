@@ -1,12 +1,15 @@
 // YAML edits of user packs with the `yaml` Document API, so comments, key order and quoting of untouched parts survive.
 // Every function works on in-memory files; the store validates the result before anything is written to disk.
-import YAML, { isMap, isScalar, isSeq, type Document, type Node as YNode, type YAMLMap, type YAMLSeq } from "yaml";
-import { YAML_FILE_RE, type SourceFile } from "./loader.js";
+// A file that is not loaded (not UTF-8, unreadable, too big, YAML errors) is never rewritten, and an edit never changes
+// another node: values the edited node shares with others through YAML anchors are copied first.
+import YAML, { isAlias, isMap, isScalar, isSeq, type Alias, type Document, type Node as YNode, type YAMLMap, type YAMLSeq } from "yaml";
+import { fileErrorText, mayHoldId, META_MODULE_RE, YAML_FILE_RE, type SourceFile } from "./loader.js";
+import { oneLine } from "./text.js";
 import { OntologyError, type NodeDef, type RelItem } from "./types.js";
 
 export const TO_STRING = { lineWidth: 0, flowCollectionPadding: false, indentSeq: true } as const;
-/** `module: meta` at the top level of a file. */
-const META_MODULE_RE = /^module:\s*["']?meta["']?\s*(#.*)?$/m;
+/** Alias expansions allowed when an edited file is checked (as in the loader). */
+const MAX_ALIAS_COUNT = 1000;
 /** Longest module slug used in a new file name (keeps paths well under the Windows limit). */
 const MAX_MODULE_SLUG = 60;
 
@@ -41,9 +44,15 @@ export const moduleSlug = (m: string) =>
     .slice(0, MAX_MODULE_SLUG)
     .replace(/_+$/, "") || "added";
 
+/** Refuse a file that is not loaded: it is never rewritten (its bytes would be lost). */
+function refuseUnloaded(f: SourceFile): void {
+  if (f.error) throw new OntologyError(`${oneLine(f.name)}: ${fileErrorText(f)} — nothing was written / 저장하지 않았습니다`);
+}
+
 function parse(f: SourceFile): Document {
+  refuseUnloaded(f);
   const doc = YAML.parseDocument(f.text, { prettyErrors: false });
-  if (doc.errors.length) throw new OntologyError(`${f.name} has YAML errors (${doc.errors[0].message.split("\n")[0]}) — fix the file by hand first / YAML 오류를 먼저 고치십시오`);
+  if (doc.errors.length) throw new OntologyError(`${oneLine(f.name)} has YAML errors (${oneLine(doc.errors[0].message.split("\n")[0]).slice(0, 120)}) — fix the file by hand first / YAML 오류를 먼저 고치십시오`);
   return doc;
 }
 
@@ -57,7 +66,7 @@ function nodesSeq(doc: Document): YAMLSeq | null {
 function idOf(item: unknown): string | undefined {
   if (!isMap(item)) return undefined;
   const v = item.get("id");
-  return v === undefined || v === null ? undefined : String(v).trim();
+  return typeof v === "string" || typeof v === "number" ? String(v).trim() : undefined;
 }
 
 export interface Location {
@@ -65,18 +74,122 @@ export interface Location {
   index: number;
 }
 
-/** Find the definition of `id` in the pack's module files. */
+/**
+ * Find the definition of `id` in the pack's module files. A file that is not loaded (not UTF-8, unreadable, YAML errors)
+ * and may hold the id stops the edit: writing the node elsewhere would define it twice once the file is fixed.
+ */
 export function locate(files: SourceFile[], id: string): Location | null {
   for (const f of files) {
+    if (f.error) {
+      if (mayHoldId(f, id))
+        throw new OntologyError(`${oneLine(f.name)} may define ${id}, but ${fileErrorText(f)} — nothing was written; fix that file first / 그 파일을 먼저 고치십시오`);
+      continue;
+    }
     if (!f.text.includes(id) || META_MODULE_RE.test(f.text)) continue; // nodes in the meta file are ignored by the loader
     const doc = YAML.parseDocument(f.text, { prettyErrors: false });
-    if (doc.errors.length) continue;
+    if (doc.errors.length)
+      throw new OntologyError(`${oneLine(f.name)} has YAML errors and may define ${id} — fix the file by hand first; nothing was written / YAML 오류를 먼저 고치십시오`);
     const seq = nodesSeq(doc);
     if (!seq) continue;
     const i = seq.items.findIndex((it) => idOf(it) === id);
     if (i >= 0) return { file: f.name, index: i };
   }
   return null;
+}
+
+// ── anchors and aliases ──────────────────────────────────────────────
+// A hand-written file may share a value between nodes: `source: &src {…}` on one node and `source: *src` on others.
+// Editing one node in place would change all of them. Before an edit, the edited node gets its own copies of the values
+// it refers to, and a value of the edited node that others refer to moves (with its anchor) to the first of them. No
+// other node's value changes; the file's other text stays as it was. A check afterwards compares every other node.
+
+/** A deep copy of a YAML node without anchors (aliases inside it are kept). */
+function copyOf(node: YNode): YNode {
+  const c = node.clone() as YNode;
+  YAML.visit(c, (_k, n) => {
+    if (n && typeof n === "object" && !isAlias(n) && "anchor" in n && (n as { anchor?: string }).anchor) delete (n as { anchor?: string }).anchor;
+  });
+  return c;
+}
+
+/** Give the node mapping its own copy of everything it shares with the rest of the document. */
+function unshare(doc: Document, target: YAMLMap): void {
+  const inside = new Set<unknown>();
+  YAML.visit(target, (_k, n) => {
+    inside.add(n);
+  });
+  const outsideUsers = new Map<YNode, Alias[]>();
+  YAML.visit(doc, {
+    Alias(_k, a) {
+      if (inside.has(a)) return;
+      const r = a.resolve(doc);
+      if (r && inside.has(r)) {
+        if (!outsideUsers.has(r)) outsideUsers.set(r, []);
+        outsideUsers.get(r)!.push(a);
+      }
+    },
+  });
+  // aliases inside the edited node become copies of what they point to (while every anchor is still in place)
+  let n = 0;
+  YAML.visit(target, {
+    Alias(_k, a) {
+      if (++n > MAX_ALIAS_COUNT) throw new OntologyError("the node refers to too many shared values (YAML aliases) — edit the file by hand / 별칭이 너무 많습니다");
+      const r = a.resolve(doc);
+      return r ? copyOf(r) : undefined;
+    },
+  });
+  // values of the edited node that others use: the first user gets a copy with the anchor, later users keep pointing to it
+  if (!outsideUsers.size) return;
+  const swap = new Map<Alias, YNode>();
+  for (const [node, users] of outsideUsers) {
+    const anchor = (node as { anchor?: string }).anchor;
+    if (!anchor) continue;
+    const copy = copyOf(node) as YNode & { anchor?: string };
+    copy.anchor = anchor;
+    swap.set(users[0], copy);
+    delete (node as { anchor?: string }).anchor;
+  }
+  YAML.visit(doc, {
+    Alias(_k, a) {
+      return swap.get(a);
+    },
+  });
+}
+
+/** Values of everything in the file except node `skip` (top-level keys and the other nodes), for the check after an edit. */
+function others(doc: Document, skip: number): string[] {
+  let js: unknown;
+  try {
+    js = doc.toJS({ maxAliasCount: MAX_ALIAS_COUNT });
+  } catch (err) {
+    throw new OntologyError(`the file could not be turned into data (${oneLine((err as Error).message).slice(0, 100)}) — edit it by hand / 파일을 데이터로 읽을 수 없습니다`);
+  }
+  const o = (js && typeof js === "object" ? js : {}) as Record<string, unknown>;
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (k !== "nodes" || !Array.isArray(v)) out.push(`${k}=${JSON.stringify(v)}`);
+    else v.forEach((x, i) => i !== skip && out.push(JSON.stringify(x)));
+  }
+  return out;
+}
+
+/**
+ * Edit node `index` of a file: shared values are separated first, and the edit is refused when any other node (or a
+ * top-level key) would change with it.
+ */
+function editNode(f: SourceFile, index: number, edit: (doc: Document, map: YAMLMap, seq: YAMLSeq) => void, removes = false): SourceFile {
+  const doc = parse(f);
+  const seq = nodesSeq(doc)!;
+  const map = seq.items[index] as YAMLMap;
+  const before = others(doc, index);
+  unshare(doc, map);
+  edit(doc, map, seq);
+  const after = others(doc, removes ? -1 : index);
+  if (before.length !== after.length || before.some((v, i) => v !== after[i]))
+    throw new OntologyError(
+      `${oneLine(f.name)}: this edit would also change other nodes that share values with it (YAML anchors / aliases) — nothing was written; give the node its own values by hand / 다른 노드와 값을 공유하고 있어 저장하지 않았습니다`,
+    );
+  return { ...f, text: str(doc) };
 }
 
 function quoted(doc: Document, v: string): YNode {
@@ -197,14 +310,22 @@ export interface EditResult {
   created: boolean;
 }
 
-/** Insert a new node or merge fields into the pack's existing definition of it. */
-export function upsertInFiles(files: SourceFile[], n: NodeDef, opts: { module?: string; packTitle: string }): EditResult {
+/**
+ * Insert a new node or merge fields into the pack's existing definition of it. With `replace`, an existing definition
+ * is replaced as a whole (in place, keeping its comment): fields not given are gone.
+ */
+export function upsertInFiles(files: SourceFile[], n: NodeDef, opts: { module?: string; packTitle: string; replace?: boolean }): EditResult {
   const loc = locate(files, n.id);
   if (loc) {
     const f = files.find((x) => x.name === loc.file)!;
-    const doc = parse(f);
-    mergeInto(doc, nodesSeq(doc)!.items[loc.index] as YAMLMap, n);
-    return { files: replaceFile(files, { name: f.name, text: str(doc) }), file: f.name, created: false };
+    const edited = editNode(f, loc.index, (doc, map, seq) => {
+      if (!opts.replace) return mergeInto(doc, map, n);
+      const fresh = nodeMap(doc, n);
+      fresh.commentBefore = map.commentBefore;
+      fresh.comment = map.comment;
+      seq.items[loc.index] = fresh;
+    });
+    return { files: replaceFile(files, edited), file: f.name, created: false };
   }
   const target = moduleFileFor(files, opts.module);
   const f = target.exists ? files.find((x) => x.name === target.name)! : { name: target.name, text: newModuleText(target.name, target.module, opts.packTitle) };
@@ -216,7 +337,7 @@ export function upsertInFiles(files: SourceFile[], n: NodeDef, opts: { module?: 
   }
   seq.flow = false;
   seq.add(nodeMap(doc, n));
-  return { files: replaceFile(files, { name: f.name, text: str(doc) }), file: f.name, created: true };
+  return { files: replaceFile(files, { ...f, text: str(doc) }), file: f.name, created: true };
 }
 
 /** Add one relation to the pack's definition of `from` (which must exist in these files). Returns null when it is already there. */
@@ -227,34 +348,37 @@ export function addRelInFiles(files: SourceFile[], from: string, r: RelItem): Ed
   const doc = parse(f);
   const map = nodesSeq(doc)!.items[loc.index] as YAMLMap;
   const cur = map.get("rel", true);
-  if (isSeq(cur) && cur.items.some((x) => relKeyOf(x) === relKey(r.type, r.target))) return null;
-  mergeInto(doc, map, { id: from, rel: [r] });
-  return { files: replaceFile(files, { name: f.name, text: str(doc) }), file: f.name, created: false };
+  const have = isSeq(cur) ? cur : isAlias(cur) ? cur.resolve(doc) : undefined;
+  if (isSeq(have) && have.items.some((x) => relKeyOf(isAlias(x) ? x.resolve(doc) : x) === relKey(r.type, r.target))) return null;
+  const edited = editNode(f, loc.index, (d, m) => mergeInto(d, m, { id: from, rel: [r] }));
+  return { files: replaceFile(files, edited), file: f.name, created: false };
 }
 
 export function removeNodeInFiles(files: SourceFile[], id: string): EditResult | null {
   const loc = locate(files, id);
   if (!loc) return null;
   const f = files.find((x) => x.name === loc.file)!;
-  const doc = parse(f);
-  nodesSeq(doc)!.delete(loc.index);
-  return { files: replaceFile(files, { name: f.name, text: str(doc) }), file: f.name, created: false };
+  const edited = editNode(f, loc.index, (_doc, _map, seq) => void seq.delete(loc.index), true);
+  return { files: replaceFile(files, edited), file: f.name, created: false };
 }
 
 export function removeRelInFiles(files: SourceFile[], from: string, type: string, to: string): (EditResult & { removed: number }) | null {
   const loc = locate(files, from);
   if (!loc) return null;
   const f = files.find((x) => x.name === loc.file)!;
-  const doc = parse(f);
-  const map = nodesSeq(doc)!.items[loc.index] as YAMLMap;
-  const cur = map.get("rel", true);
-  if (!isSeq(cur)) return { files, file: f.name, created: false, removed: 0 };
-  const key = relKey(type, to);
-  const before = cur.items.length;
-  cur.items = cur.items.filter((x) => relKeyOf(x) !== key);
-  const removed = before - cur.items.length;
+  let removed = 0;
+  const edited = editNode(f, loc.index, (doc, map) => {
+    const cur = map.get("rel", true);
+    if (!isSeq(cur)) return;
+    const key = relKey(type, to);
+    const before = cur.items.length;
+    cur.items = cur.items.filter((x) => relKeyOf(x) !== key);
+    removed = before - cur.items.length;
+    if (removed && !cur.items.length) map.delete("rel"); // no empty `rel: []` left behind
+    void doc;
+  });
   if (!removed) return { files, file: f.name, created: false, removed: 0 };
-  return { files: replaceFile(files, { name: f.name, text: str(doc) }), file: f.name, created: false, removed };
+  return { files: replaceFile(files, edited), file: f.name, created: false, removed };
 }
 
 /** Set meta.id in a meta file (used when a pack is imported under another id). */
@@ -263,7 +387,7 @@ export function setMetaId(f: SourceFile, id: string): SourceFile {
   const meta = doc.get("meta", true);
   if (isMap(meta)) meta.set("id", id);
   else doc.set("meta", doc.createNode({ id }));
-  return { name: f.name, text: str(doc) };
+  return { ...f, text: str(doc) };
 }
 
 export interface MetaInput {
@@ -280,20 +404,26 @@ export interface MetaInput {
   source_status?: Record<string, string>;
   /** Extra non-machine check kinds the pack declares. */
   check_kinds?: string[];
+  /** Other meta keys to keep (owner, license, description_en, created …), e.g. from an exported pack. */
+  extra?: Record<string, unknown>;
 }
+
+/** Meta keys metaFileText writes itself. */
+const META_KEYS = new Set(["id", "title", "title_en", "version", "created", "namespace", "prefix", "description", "requires", "check_kinds"]);
 
 export function metaFileText(m: MetaInput, created: string): string {
   const doc = new YAML.Document({});
-  doc.commentBefore = ` 00_meta.yaml — ${m.title}: 팩 메타 정보 / pack metadata (bulc-mcp)\n 클래스·관계를 적지 않으면 기본 팩의 어휘를 씁니다 / without classes or relations the base vocabulary is used`;
+  doc.commentBefore = ` 00_meta.yaml — ${oneLine(m.title)}: 팩 메타 정보 / pack metadata (bulc-mcp)\n 클래스·관계를 적지 않으면 기본 팩의 어휘를 씁니다 / without classes or relations the base vocabulary is used`;
   doc.set("module", "meta");
   const meta: Record<string, unknown> = { id: m.id, title: m.title };
   if (m.title_en) meta.title_en = m.title_en;
   meta.version = m.version ?? "0.1.0";
-  meta.created = created;
+  meta.created = typeof m.extra?.created === "string" ? m.extra.created : created;
   if (m.namespace) meta.namespace = m.namespace;
   if (m.prefix) meta.prefix = m.prefix;
   if (m.description) meta.description = m.description;
   if (m.requires?.length) meta.requires = m.requires;
+  for (const [k, v] of Object.entries(m.extra ?? {})) if (!META_KEYS.has(k) && v !== undefined) meta[k] = v;
   const metaNode = doc.createNode({}) as YAMLMap;
   for (const [k, v] of Object.entries(meta)) metaNode.set(k, typeof v === "string" && (k === "title" || k === "title_en" || k === "description") ? quoted(doc, v) : doc.createNode(v, { flow: Array.isArray(v) }));
   doc.set("meta", metaNode);

@@ -10,7 +10,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PACKS = path.join(ROOT, "knowledge", "packs");
+// BULC_MCP_LINT_PACKS_DIR: another folder of packs (the tests lint synthetic packs this way)
+const PACKS = process.env.BULC_MCP_LINT_PACKS_DIR ? path.resolve(process.env.BULC_MCP_LINT_PACKS_DIR) : path.join(ROOT, "knowledge", "packs");
 const BUILD = path.join(ROOT, "build");
 const STORE_JS = path.join(BUILD, "ontology", "store.js");
 
@@ -19,6 +20,8 @@ if (!fs.existsSync(STORE_JS)) {
   process.exit(1);
 }
 const { OntologyStore } = await import(pathToFileURL(STORE_JS).href);
+// pack text (titles, file names, messages) is printed on one line, like the tools print it
+const { oneLine } = await import(pathToFileURL(path.join(BUILD, "ontology", "text.js")).href);
 
 // Names from a private reference project that must never be published. Kept encoded so that this file does not
 // itself contain them; matched case-insensitively in every text file of the pack folders, src/, prompts/, installer/
@@ -92,31 +95,34 @@ const count = (items) => {
 const fmt = (m) =>
   Object.entries(m)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([k, n]) => `${k} ${n}`)
+    .map(([k, n]) => `${oneLine(k)} ${n}`)
     .join(" · ") || "-";
-const where = (i) => `${i.pack}/${i.file ?? "?"}${i.line ? `:${i.line}` : ""}${i.id ? ` ${i.id}` : ""}`;
+const where = (i) => oneLine(`${i.pack}/${i.file ?? "?"}${i.line ? `:${i.line}` : ""}${i.id ? ` ${i.id}` : ""}`);
 
 for (const s of summaries) {
   const state = graph.pack(s.id);
   const nodes = state.nodeIds.map((id) => graph.nodes.get(id)).filter(Boolean);
   const edgesByClass = count(state.edges.map((e) => graph.nodes.get(e.s)?.class ?? "?"));
-  console.log(`pack ${s.id} v${s.version ?? "-"} — ${s.title}: ${s.nodes} nodes · ${s.edges} relations · errors ${s.errors} · warnings ${s.warnings}`);
-  console.log(`  modules   ${state.raw.modules.map((m) => `${m.file} (${m.nodes})`).join(", ") || "-"}`);
+  console.log(`pack ${s.id} v${oneLine(s.version ?? "-")} — ${oneLine(s.title)}: ${s.nodes} nodes · ${s.edges} relations · errors ${s.errors} · warnings ${s.warnings}`);
+  console.log(`  modules   ${state.raw.modules.map((m) => `${oneLine(m.file)} (${m.nodes})`).join(", ") || "-"}`);
   const classes = Object.keys(s.classes).sort((a, b) => s.classes[b] - s.classes[a] || a.localeCompare(b));
   const w = Math.max(8, ...classes.map((c) => c.length));
   console.log(`  ${"class".padEnd(w)}  nodes  relations`);
-  for (const c of classes) console.log(`  ${c.padEnd(w)}  ${String(s.classes[c]).padStart(5)}  ${String(edgesByClass[c] ?? 0).padStart(9)}`);
+  for (const c of classes) console.log(`  ${oneLine(c).padEnd(w)}  ${String(s.classes[c]).padStart(5)}  ${String(edgesByClass[c] ?? 0).padStart(9)}`);
   console.log(`  source status  ${fmt(s.source_status)}`);
   console.log(`  relations      ${fmt(count(state.edges.map((e) => e.p)))}`);
   const rules = nodes.filter((n) => n.class === "DesignRule");
-  if (rules.length) console.log(`  rule checks    ${fmt(count(rules.map((n) => String(n.props.check ?? "manual"))))}`);
+  if (rules.length) console.log(`  rule checks    ${fmt(count(rules.map((n) => oneLine(n.props.check ?? "manual"))))}`);
   const warnings = state.issues.filter((i) => i.level === "warning");
   if (warnings.length) {
     console.log(`  warnings       ${fmt(count(warnings.map((i) => i.code)))}`);
-    for (const i of warnings.slice(0, 15)) console.log(`    warn [${i.code}] ${where(i)}: ${i.message}`);
-    if (warnings.length > 15) console.log(`    … +${warnings.length - 15} warnings`);
+    for (const i of warnings.slice(0, 15)) console.log(`    warn [${i.code}] ${where(i)}: ${oneLine(i.message)}`);
+    if (s.warnings > 15) console.log(`    … +${s.warnings - Math.min(15, warnings.length)} warnings`);
   }
-  for (const i of state.issues.filter((x) => x.level === "error")) P(`[${i.code}] ${where(i)}: ${i.message}`);
+  const errors = state.issues.filter((x) => x.level === "error");
+  for (const i of errors) P(`[${i.code}] ${where(i)}: ${oneLine(i.message)}`);
+  // a pack with more findings than are listed: the rest is counted (s.errors), not lost
+  if (s.errors > errors.length) P(`${s.errors - errors.length} more errors of pack ${s.id} not listed — fix the ones above and lint again`);
 }
 
 // words that must not be published, in every text file of the pack folders and of the source, prompt, installer and

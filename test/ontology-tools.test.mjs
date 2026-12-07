@@ -232,15 +232,22 @@ describe("compact profile", () => {
   });
 });
 
-/** Property schemas without a type (bare {} accepts anything and tells the model nothing). */
+const JSON_TYPES = new Set(["string", "number", "integer", "boolean", "object", "array", "null"]);
+
+/**
+ * Property schemas without a type: bare {} accepts anything and tells the model nothing, and a bare anyOf / oneOf is
+ * read as "no type" by clients that only look at type. Each schema needs a type, or a list of types.
+ */
 function untypedProps(schema, where, out) {
   if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
     out.push(`${where} (not a schema)`);
     return out;
   }
-  const typed = ["type", "anyOf", "oneOf", "enum", "const", "$ref"].some((k) => Object.hasOwn(schema, k));
-  if (!typed) out.push(where);
-  if (schema.type === "array" && !schema.items) out.push(`${where} (array without items)`);
+  const t = schema.type;
+  const typed = typeof t === "string" ? JSON_TYPES.has(t) : Array.isArray(t) && t.length > 0 && t.every((x) => JSON_TYPES.has(x));
+  if (!typed) out.push(`${where}${Object.hasOwn(schema, "anyOf") || Object.hasOwn(schema, "oneOf") ? " (anyOf / oneOf without type)" : ""}`);
+  const types = Array.isArray(t) ? t : [t];
+  if (types.includes("array") && !schema.items) out.push(`${where} (array without items)`);
   for (const [k, v] of Object.entries(schema.properties ?? {})) untypedProps(v, `${where}.${k}`, out);
   if (schema.items) untypedProps(schema.items, `${where}[]`, out);
   if (schema.additionalProperties && typeof schema.additionalProperties === "object") untypedProps(schema.additionalProperties, `${where}{*}`, out);
@@ -268,11 +275,11 @@ describe("bulc_onto_* tool surface: schemas, arguments, provenance, data-not-ins
     assert.deepEqual(bad, []);
   });
 
-  test("annotations: upsert_node may replace stored text; record_case takes overwrite", async () => {
+  test("annotations: upsert_node may replace stored text; record_case with overwrite replaces a case", async () => {
     const { tools } = await client.listTools();
     const by = Object.fromEntries(tools.map((t) => [t.name, t]));
     assert.equal(by.bulc_onto_upsert_node.annotations.destructiveHint, true);
-    assert.equal(by.bulc_onto_record_case.annotations.destructiveHint, false);
+    assert.equal(by.bulc_onto_record_case.annotations.destructiveHint, true);
     assert.equal(by.bulc_onto_record_case.inputSchema.properties.overwrite.type, "boolean");
     assert.match(by.bulc_onto_import.description, /_backup/);
     assert.match(by.bulc_onto_import.description, /--overwrite/);
