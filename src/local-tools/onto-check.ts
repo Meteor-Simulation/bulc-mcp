@@ -1,34 +1,55 @@
 // bulc_onto_check_layout — a sprinkler head layout against the machine parameters of the applicable design rules.
-import { formatLayoutReport, layoutFromArgs, layoutFromFiles } from "../ontology/layout.js";
-import { argString, obj, readOnly, type LocalTool } from "./types.js";
-import { guard, ONTO_PREFIX, result, strList } from "./onto-common.js";
+import { formatLayoutReport, LAYOUT_ARGS, layoutFromArgs, layoutFromFiles } from "../ontology/layout.js";
+import { OntologyError } from "../ontology/types.js";
+import { obj, readOnly, type LocalTool } from "./types.js";
+import { guard, listArg, objArg, ONTO_PREFIX, result, textArg } from "./onto-common.js";
 
 const xy = { type: "number" };
+
+/** The layout arguments the two files replace (space and rules are added to what the files give). */
+const FILE_REPLACED = ["area", "heads", "obstacles", "ceiling_m", "system", "supply", "design_heads"];
+
+/** A list argument: a list, or a JSON list sent as text. */
+function listOrJson(args: Record<string, unknown>, key: string): unknown {
+  const v = args[key];
+  if (typeof v !== "string") return v;
+  const t = v.trim();
+  if (!t) return undefined;
+  if (t.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(t) as unknown;
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      // reported below
+    }
+  }
+  throw new OntologyError(`argument ${key} must be a list [{…}, …]; the text sent is not a JSON list / ${key} 인자는 목록이어야 합니다`);
+}
 
 export const ontoCheckLayout: LocalTool = {
   def: {
     name: "bulc_onto_check_layout",
     title: "Check a head layout against the rules",
     description:
-      `${ONTO_PREFIX} Checks a sprinkler head layout against the params of the design rules that apply (space → bulc_onto_rules_for, ` +
-      "and/or rules): coverage (largest distance to the nearest head, bounded exactly), skip_pairs, clearance (columns, walls), attach " +
-      "(mounting surface − z: surface_z, else ceiling_m), qr_heads, system_type, zone_flow (heads opening together × flow vs supply), " +
-      "duct_below, obstruction; other rules come back MANUAL. Verdicts PASS / FAIL / REVIEW (input missing, a judgement, or within " +
-      "numerical tolerance) / MANUAL / N/A, with measured, limit, items, basis and source pack. An area with no coverage rule selected is " +
-      "REVIEW; the overall verdict is never PASS when no rule was machine-checked. Units m, L/min, MPa (an area side over 2 km → REVIEW: " +
-      "check units). Or give space_file + layout_file (absolute JSON paths). A PASS is a rule check, not an approval — verify with BULC. " +
-      "배치 규칙 검토.",
+      `${ONTO_PREFIX} Checks a head layout against the params of the rules that apply (space → bulc_onto_rules_for, and/or rules): ` +
+      "coverage (exact bound), skip_pairs, clearance, attach (surface_z, else ceiling_m; under " +
+      "a listed duct / shelf / beam or of a listed role → REVIEW), qr_heads, system_type, zone_flow (flow, and pressure if the rule " +
+      "gives one), duct_below, obstruction; others MANUAL. Distance runs through walls: an inner full-height wall with floor on both " +
+      "sides makes a coverage PASS REVIEW — check each room as its own area. No coverage rule → REVIEW. Obstacle kinds: column, " +
+      "wall, duct, shelf, beam, pipe, light (plurals, 기둥, 벽 understood; others refused). Units m, L/min, MPa. Or space_file + " +
+      "layout_file (absolute JSON paths): the files give the layout; inline layout values are not used. Unused arguments are named " +
+      "in the notes. A PASS is a rule check, not an approval. 배치 규칙 검토.",
     inputSchema: obj({
       space: { type: "array", items: { type: "string" }, description: "Space types / conditions, e.g. [SPACE:Underground-Carpark, COND:Column-Adjacent]" },
       rules: { type: "array", items: { type: "string" }, description: "Rule ids to check in addition" },
       area: {
         type: "object",
-        description: "Area to cover: {xb: [x1,x2,y1,y2]} or {polygon: [[x,y], …]} in m",
+        description: "Area to cover: {xb: [x1,x2,y1,y2]} or {polygon: [[x,y], …]} in m (one of the two, positive size)",
         properties: { xb: { type: "array", items: xy, minItems: 4, maxItems: 4 }, polygon: { type: "array", items: { type: "array", items: xy, minItems: 2, maxItems: 2 } } },
       },
       heads: {
         type: "array",
-        description: "Heads: {id, x, y, z?, surface_z?, type?: closed|open, response?: QR|SR|ESFR, k?, zone?, role?: main|closed|dep} (m)",
+        description: "Heads: {id, x, y, z?, surface_z?, type?: closed|open, response?: QR|SR|ESFR, k?, zone?, role?: main|closed|dep} (m); ids must differ",
         items: {
           type: "object",
           properties: {
@@ -48,13 +69,14 @@ export const ontoCheckLayout: LocalTool = {
       },
       obstacles: {
         type: "array",
-        description: "Obstacles: {id?, kind: column|wall|duct|shelf|beam|pipe|light, xb: [x1,x2,y1,y2], z?: [z1,z2], width_m?}; [] = none",
+        description:
+          "Obstacles: {id?, kind: column|wall|duct|shelf|beam|pipe|light, xb: [x1,x2,y1,y2] (or an FDS XB with z1,z2), z?: [z1,z2], width_m?}; [] = none",
         items: {
           type: "object",
           properties: {
             id: { type: "string" },
             kind: { type: "string", enum: ["column", "wall", "duct", "shelf", "beam", "pipe", "light"] },
-            xb: { type: "array", items: xy, minItems: 4, maxItems: 4 },
+            xb: { type: "array", items: xy, minItems: 4, maxItems: 6 },
             z: { type: "array", items: xy, minItems: 2, maxItems: 2 },
             width_m: xy,
           },
@@ -66,23 +88,43 @@ export const ontoCheckLayout: LocalTool = {
       supply: { type: "object", properties: { flow_Lmin: xy, pressure_MPa: xy }, description: "Water supply: flow in L/min, pressure in MPa" },
       design_heads: { type: "integer", minimum: 1, description: "Heads assumed to operate together (design number)" },
       space_file: { type: "string", description: "Absolute path of a space-model JSON (ev_zone.xb / domain_xb, columns, walls, ceiling_m, …)" },
-      layout_file: { type: "string", description: "Absolute path of a layout JSON {heads: [{id,x,y,z,role,zone}], mode?}" },
+      layout_file: { type: "string", description: "Absolute path of a layout JSON {heads: [{id,x,y,z,role,zone}], mode?}; with space_file, the files give the layout" },
     }),
     annotations: { title: "Check a head layout against the rules", ...readOnly },
   },
   run: (args, ctx) =>
     guard(() => {
-      const spaceFile = argString(args, "space_file");
-      const layoutFile = argString(args, "layout_file");
+      const spaceFile = textArg(args, "space_file");
+      const layoutFile = textArg(args, "layout_file");
+      const space = listArg(args, "space");
+      const rules = listArg(args, "rules");
       let input;
       if (spaceFile || layoutFile) {
         if (!spaceFile || !layoutFile) return result("space_file 과 layout_file 을 함께 주십시오 / give both space_file and layout_file.", { error: "space_file and layout_file go together" }, true);
         input = layoutFromFiles(spaceFile, layoutFile);
-        input.spaces.push(...strList(args.space));
-        input.rules.push(...strList(args.rules));
+        input.spaces.push(...space);
+        input.rules.push(...rules);
+        // the files win: inline layout values next to them are reported, not merged
+        const inline = FILE_REPLACED.filter((k) => args[k] !== undefined && args[k] !== null);
+        if (inline.length)
+          input.notes.push(
+            `argument(s) ${inline.join(", ")} not used — space_file and layout_file give the layout (space and rules are added) / 파일을 줄 때는 ${inline.join(", ")} 인자를 쓰지 않습니다`,
+          );
+        const unknown = Object.keys(args).filter((k) => !LAYOUT_ARGS.includes(k));
+        if (unknown.length)
+          input.notes.push(
+            `argument(s) not used: ${unknown
+              .slice(0, 5)
+              .map((k) => k.slice(0, 30))
+              .join(", ")}${unknown.length > 5 ? ", …" : ""} — accepted: ${LAYOUT_ARGS.join(", ")} / 쓰지 않은 인자가 있습니다`,
+          );
       } else {
-        if (!Array.isArray(args.heads)) return result("heads 가 필요합니다(또는 space_file + layout_file) / heads are required (or space_file + layout_file).", { error: "heads are required" }, true);
-        input = layoutFromArgs({ ...args, space: strList(args.space), rules: strList(args.rules) });
+        const heads = listOrJson(args, "heads");
+        if (!Array.isArray(heads)) return result("heads 가 필요합니다(또는 space_file + layout_file) / heads are required (or space_file + layout_file).", { error: "heads are required" }, true);
+        const obstacles = listOrJson(args, "obstacles");
+        const area = typeof args.area === "string" && args.area.trim().startsWith("{") ? objArg(args, "area") : args.area;
+        const supply = typeof args.supply === "string" ? objArg(args, "supply") : args.supply;
+        input = layoutFromArgs({ ...args, heads, obstacles, area, supply, space, rules });
       }
       const rep = ctx.onto.checkLayout(input);
       return result(formatLayoutReport(rep), rep as unknown as Record<string, unknown>);

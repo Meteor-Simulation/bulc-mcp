@@ -39,14 +39,27 @@ function store(userPacks = [], opts = {}) {
   return { s: OntologyStore.open({ builtinDir: BUILTIN, userDir, refs: REFS, ...opts }), userDir };
 }
 
+const NO_COV = "(no coverage rule)";
+/**
+ * The one rule result of a check of one rule. A check without a coverage rule also carries the "(no coverage rule)"
+ * REVIEW row (unless the rule is a MANUAL checklist item): it is required here, then set aside.
+ */
+function onlyResult(rep) {
+  const own = rep.results.filter((r) => r.rule !== NO_COV);
+  assert.equal(own.length, 1, JSON.stringify(rep.results.map((r) => r.rule)));
+  const none = rep.results.find((r) => r.rule === NO_COV);
+  if (own[0].check === "coverage" || own[0].verdict === "MANUAL") assert.equal(none, undefined);
+  else {
+    assert.equal(none?.verdict, "REVIEW", "a check without a coverage rule is REVIEW overall");
+    assert.notEqual(rep.verdict, "PASS");
+  }
+  return own[0];
+}
+
 describe("layout checker", () => {
   const { s } = store();
   const run = (args) => s.checkLayout(layoutFromArgs(args));
-  const one = (args) => {
-    const rep = run(args);
-    assert.equal(rep.results.length, 1, JSON.stringify(rep.results.map((r) => r.rule)));
-    return rep.results[0];
-  };
+  const one = (args) => onlyResult(run(args));
   const H = (id, x, y, z, extra = {}) => ({ id, x, y, z, type: "closed", response: "QR", ...extra });
   const two = [H("A", 1, 1.5, 2.8), H("B", 3, 1.5, 2.8)];
   const area = { xb: [0, 4, 0, 3] };
@@ -155,10 +168,14 @@ describe("layout checker", () => {
       { id: "D4", x: 0, y: 2, type: "open", zone: "Z2" },
       { id: "D5", x: 1, y: 2, type: "open", zone: "Z2" },
     ];
-    const ok = one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 400 } });
+    const ok = one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 400, pressure_MPa: 0.1 } });
     assert.equal(ok.verdict, "PASS");
     assert.equal(ok.measured, 320);
     assert.deepEqual(ok.details.zones, { Z1: 4, Z2: 2 });
+    // the rule also gives p_MPa 0.1: the flow alone does not pass it
+    const noPressure = one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 400 } });
+    assert.equal(noPressure.verdict, "REVIEW");
+    assert.match(noPressure.note, /pressure_MPa is missing/);
     assert.equal(one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 300 } }).verdict, "FAIL");
     assert.equal(one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 400 }, design_heads: 6 }).measured, 480);
     assert.equal(one({ rules: ["RULE:FLOW-80"], heads, supply: { flow_Lmin: 400, pressure_MPa: 0.08 } }).verdict, "FAIL");
@@ -238,7 +255,9 @@ describe("layout checker", () => {
     assert.equal(by["RULE:ATT-30"].items.length, 3);
     assert.equal(by["RULE:SYS-WET"].verdict, "REVIEW");
     assert.equal(by["RULE:FLOW-80"].measured, 240);
-    assert.equal(by["RULE:FLOW-80"].verdict, "PASS");
+    // water_supply gives q_Lmin only; the rule also asks for 0.1 MPa
+    assert.equal(by["RULE:FLOW-80"].verdict, "REVIEW");
+    assert.match(by["RULE:FLOW-80"].note, /pressure_MPa is missing/);
     assert.equal(rep.verdict, "REVIEW");
     assert.ok(rep.notes.some((n) => n.includes("COND:Unknown-Here")));
     assert.throws(() => layoutFromFiles("relative.json", "x.json"), /absolute/);
@@ -257,11 +276,7 @@ describe("layout checker — exactness, limits and pack text", () => {
   const { s } = store([["user", "layoutx"]]);
   const run = (args) => s.checkLayout(layoutFromArgs(args));
   const pick = (rep, id) => rep.results.find((r) => r.rule === id);
-  const one = (args) => {
-    const rep = run(args);
-    assert.equal(rep.results.length, 1, JSON.stringify(rep.results.map((r) => r.rule)));
-    return rep.results[0];
-  };
+  const one = (args) => onlyResult(run(args));
   const H = (id, x, y, z = 2.8, extra = {}) => ({ id, x, y, z, type: "closed", response: "QR", ...extra });
   const two = [H("A", 1, 1.5), H("B", 3, 1.5)];
   const area = { xb: [0, 4, 0, 3] };
@@ -281,7 +296,11 @@ describe("layout checker — exactness, limits and pack text", () => {
     assert.match(none.note, /COND:Fire-Resistive/);
     assert.equal(rep.verdict, "REVIEW");
     assert.equal(rep.machine_checked, 1);
-    assert.equal(pick(run({ rules: ["RULE:SKIP-2P0"], heads: two }), "(no coverage rule)"), undefined, "no area, nothing to cover");
+    // without an area as well: still REVIEW, and the row says the area is missing too
+    const bare = run({ rules: ["RULE:SKIP-2P0"], heads: two });
+    assert.equal(pick(bare, "(no coverage rule)").verdict, "REVIEW");
+    assert.match(pick(bare, "(no coverage rule)").note, /no area was given either/);
+    assert.equal(bare.verdict, "REVIEW");
   });
 
   test("coverage samples the far edges and finds maxima between grid points", () => {
@@ -357,18 +376,19 @@ describe("layout checker — exactness, limits and pack text", () => {
     assert.deepEqual(below.details.satisfied_by_head_below, ["P"]);
   });
 
-  test("attach: surface_z, the underside of a listed obstacle kind, never a FAIL against the ceiling under it", () => {
+  test("attach: surface_z, a head under a listed obstacle kind is REVIEW, never a PASS or FAIL from its underside", () => {
     const duct = { id: "DU", kind: "duct", xb: [0, 4, 1.0, 2.2], z: [2.5, 2.8] };
     // U hangs 0.2 m below the duct (0.7 m below the ceiling), S 0.2 m below its own surface_z, C 0.2 m below the ceiling
     const r = one({ rules: ["RULE:LX-ATT-UNDER"], heads: [H("U", 2, 1.6, 2.3), H("S", 1, 0.5, 2.5, { surface_z: 2.7 }), H("C", 3, 2.7, 2.8)], obstacles: [duct], ceiling_m: 3 });
-    assert.equal(r.verdict, "PASS", JSON.stringify(r.items));
-    assert.equal(r.measured, 0.2);
-    assert.deepEqual(r.details.measured_from, { surface_z: 1, obstacle: 1, ceiling: 1 });
+    assert.equal(r.verdict, "REVIEW", JSON.stringify(r.items));
+    assert.equal(r.measured, 0.2, "S and C, measured from their own surfaces");
+    assert.deepEqual(r.details.measured_from, { surface_z: 1, ceiling: 1 });
     assert.deepEqual(r.details.review_under_kinds, ["duct", "shelf", "beam"]);
+    assert.deepEqual(r.items.map((i) => `${i.head}/${i.obstacle}`), ["U/DU"]);
+    assert.match(r.items[0].issue, /under duct DU/);
     const tooLow = one({ rules: ["RULE:LX-ATT-UNDER"], heads: [H("U", 2, 1.6, 2.1)], obstacles: [duct], ceiling_m: 3 });
-    assert.equal(tooLow.verdict, "FAIL");
-    assert.equal(tooLow.items[0].from, "duct DU");
-    assert.equal(tooLow.measured, 0.4);
+    assert.equal(tooLow.verdict, "REVIEW", "0.4 m below the duct is not judged from the duct either");
+    assert.equal(tooLow.items[0].obstacle, "DU");
   });
 
   test("attach under an obstacle without z is REVIEW; the demo rule (no kinds) still measures from the ceiling", () => {
@@ -458,7 +478,7 @@ describe("layout checker — exactness, limits and pack text", () => {
     const notes = rep.notes.filter((n) => /without type or role/.test(n));
     assert.equal(notes.length, 1);
     assert.match(notes[0], /^60 head\(s\) without type or role — treated as closed: N1, N2, N3, N4, N5, …/);
-    const r = rep.results[0];
+    const r = onlyResult(rep);
     assert.equal(r.verdict, "REVIEW", "no response type given");
     assert.equal(r.items.length, 50);
     assert.equal(r.truncated, 10);
@@ -467,7 +487,7 @@ describe("layout checker — exactness, limits and pack text", () => {
 
   test("raw arguments, role and zone names, design_heads", () => {
     const raw = s.checkLayout({ rules: ["RULE:SKIP-2P0"], heads: two });
-    assert.equal(raw.results[0].verdict, "PASS", "checkLayout parses raw tool arguments itself");
+    assert.equal(onlyResult(raw).verdict, "PASS", "checkLayout parses raw tool arguments itself");
     const ctor = one({ rules: ["RULE:ATT-30"], heads: [{ id: "a", x: 0, y: 0, z: 2.8, role: "constructor" }], ceiling_m: 3 });
     assert.equal(ctor.verdict, "PASS");
     assert.deepEqual(ctor.details.by_role_m, { constructor: [0.2] });
@@ -479,8 +499,8 @@ describe("layout checker — exactness, limits and pack text", () => {
 
   test("user-pack rules are marked; names resolve to the class the argument expects", () => {
     const rep = run({ rules: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3 });
-    assert.equal(rep.results[0].rule, "RULE:LX-ATT-UNDER", "alias of a rule beats the label of a condition for rules");
-    assert.deepEqual(rep.results[0].user_packs, ["layoutx"]);
+    assert.equal(onlyResult(rep).rule, "RULE:LX-ATT-UNDER", "alias of a rule beats the label of a condition for rules");
+    assert.deepEqual(onlyResult(rep).user_packs, ["layoutx"]);
     assert.match(formatLayoutReport(rep), /RULE:LX-ATT-UNDER \(attach, error, draft\) \[user pack: layoutx\]/);
     const sp = run({ space: ["덕트 하부"], heads: [H("A", 1, 1, 2.8)], ceiling_m: 3, obstacles: [] });
     assert.deepEqual(sp.summary.spaces, ["COND:Duct-Over"], "the condition's label for space");

@@ -67,7 +67,7 @@ nodes:
   한계를 정하는 공간 유형(`SPACE:EV-Charging-Zone` 2.1 m, `SPACE:Stage` 1.7 m)을 `space` 에 함께 주어야 합니다. 지하주차장·창고만 주면
   수평거리 규칙이 없어 검토 대상(REVIEW)이 됩니다(창고의 값은 `RULE:WH-COV` 참고). 여러 수평거리 규칙이 겹치면 가장 작은 값이 우선합니다.
 - 기계 검토 종류(`props.check`)와 읽는 수치: `coverage {limit_m, grid_m}`, `skip_pairs {min_spacing_m}`,
-  `clearance {clear_radius_m, wall_clear_m}`, `attach {max_m, review_roles, review_under_kinds}`, `qr_heads {head_type}`,
+  `clearance {clear_radius_m, wall_clear_m}`, `attach {max_m, review_roles, review_under_kinds}`, `qr_heads {head_type, rti_max}`,
   `system_type {system, otherwise}`, `zone_flow {q_head_Lmin, p_MPa}`, `duct_below {width_limit_m}`,
   `obstruction {spacing_factor, defer_wider_than_m}`. `otherwise: review` 는 설비 방식이 다를 때 불합격 대신 단서 검토(REVIEW)로,
   `review_roles`·`review_under_kinds` 는 해당 역할의 헤드나 덕트·선반·보 아래 헤드를 천장 기준 불합격 대신 검토로,
