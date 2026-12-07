@@ -269,7 +269,7 @@ LLM 이 지식 팩을 쓰는 방식:
 - **출처 상태** — 모든 노드에 `verified`(원문·공식 공지로 확인) · `verify-recommended`(적용 전 원문 재확인) · `company-material`(회사 자료) · `simulation`(해석 결과) · `project-criterion`(프로젝트 판정 기준) · `draft`(초안) 가운데 하나가 붙고, 도구 결과에 함께 나옵니다. `verified` 가 아닌 값은 확정된 법규 문구가 아닙니다.
 - **사용자 팩** — `%APPDATA%\BULC-MCP\ontology\<팩 id>\`(macOS `~/Library/Application Support/BULC-MCP/ontology`, Linux `~/.config/BULC-MCP/ontology`)에 두는 YAML 폴더입니다. 내장 노드와 같은 id 를 다시 정의하면 그 위에 덧씌워(overlay) 회사 기준으로 구체화할 수 있습니다. 덧씌운 노드는 도구 결과에 어느 팩의 값인지 함께 표시되고, 출처 없이 규칙을 덧씌우면 `draft` 로 내려갑니다. 같은 id 의 팩을 다시 가져오면(`overwrite`) 이전 팩을 `_backup` 폴더에 보관합니다. 내장 팩은 읽기 전용입니다. 형식은 [knowledge/packs/README.md](knowledge/packs/README.md) 에 있습니다.
 - **쓰는 순서** — `bulc_onto_rules_for`(공간의 규칙과 근거) → 배치 → `bulc_onto_check_layout` → BULC `spr_*`·`sim_*` 로 수리계산·해석 → `bulc_onto_record_case`(설계안과 근거 기록) → `bulc_onto_build`(그래프 뷰어). prompts `sprinkler-ontology-design` 과 `build-ontology` 가 이 순서를 안내합니다.
-- **배치 검토가 판정하지 않는 것** — 수평거리는 평면에서 재므로 벽을 통과한 거리입니다. 영역 안에 양쪽이 모두 바닥인 전고(全高) 벽이 있으면 수평거리 PASS 는 REVIEW 가 되며, 벽으로 나뉜 실은 각각 따로 영역(`area`)으로 검토해야 합니다. 수평거리 규칙이 선택되지 않으면 `area` 가 있든 없든 판정은 REVIEW 입니다. 규칙이 정한 덕트·선반·보 아래의 헤드와 규칙이 정한 역할(종속 헤드 등)의 헤드는 부착면 거리를 PASS·FAIL 로 판정하지 않고 REVIEW 로 돌립니다. 동시 개방 유량은 규칙이 방수압을 정하면 급수 압력(`supply.pressure_MPa`)도 있어야 PASS 입니다. 장애물 종류는 column, wall, duct, shelf, beam, pipe, light 이고(기둥, 벽, 덕트, 선반, 보, 배관, 조명과 복수형도 인식), 그 밖의 종류는 거부합니다. `space_file` + `layout_file` 을 주면 파일이 배치를 정하고, 함께 준 `area`·`heads` 등의 인자는 쓰지 않았다고 결과에 적습니다.
+- **배치 검토가 판정하지 않는 것** — 수평거리는 평면에서 재므로 벽을 통과한 거리입니다. 영역 안에 양쪽이 모두 바닥인 전고(全高) 벽이 있으면 수평거리 PASS 는 REVIEW 가 되며, 벽으로 나뉜 실은 각각 따로 영역(`area`)으로 검토해야 합니다. 수평거리 규칙이 선택되지 않으면 `area` 가 있든 없든 판정은 REVIEW 입니다. 규칙이 정한 덕트·선반·보 아래의 헤드와 개방형 헤드(감열부가 없는 종속 헤드 등)는 부착면 거리를 PASS·FAIL 로 판정하지 않고 REVIEW 로 돌립니다. 폐쇄형 헤드는 역할과 무관하게 부착면 거리를 잽니다. 동시 개방 유량은 규칙이 방수압을 정하면 급수 압력(`supply.pressure_MPa`)도 있어야 PASS 입니다. 장애물 종류는 column, wall, duct, shelf, beam, pipe, light 이고(기둥, 벽, 덕트, 선반, 보, 배관, 조명과 복수형도 인식), 그 밖의 종류는 거부합니다. `space_file` + `layout_file` 을 주면 파일이 배치를 정하고, 함께 준 `area`·`heads` 등의 인자는 쓰지 않았다고 결과에 적습니다.
 - 배치 검토의 PASS 는 규칙 대조 결과일 뿐 인허가 판단이 아닙니다. 적용 전에 원문과 관할 기관의 기준을 확인하고, 성능은 BULC 해석으로 검증하십시오.
 
 ### 도면으로 작업하기
@@ -452,8 +452,9 @@ environment variables are listed in the Korean section above.
   Resources: `bulc://ontology/index`, `bulc://ontology/pack/{id}`, `bulc://ontology/node/{id}`.
 - **What the layout check does not judge**: coverage distance is measured in plan, also through walls. A full-height wall inside the
   area with floor on both sides turns a coverage PASS into REVIEW — check each enclosed room as its own `area`. With no coverage rule
-  selected the result is REVIEW, with or without `area`. Heads under a duct, shelf or beam the rule lists, and heads of a role the
-  rule lists (dependent heads), are REVIEW for the mounting distance, never PASS or FAIL. Simultaneous flow passes only with the
+  selected the result is REVIEW, with or without `area`. Heads under a duct, shelf or beam the rule lists, and open heads
+  (dependent heads without a thermal element), are REVIEW for the mounting distance, never PASS or FAIL; a closed head is measured
+  whatever its role. Simultaneous flow passes only with the
   supply pressure (`supply.pressure_MPa`) when the rule gives a pressure. Obstacle kinds are column, wall, duct, shelf, beam, pipe,
   light (plurals and the Korean words understood); other kinds are refused. With `space_file` + `layout_file` the files give the
   layout; inline `area`, `heads` and the like are not used, and the result says so.

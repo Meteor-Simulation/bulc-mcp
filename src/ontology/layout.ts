@@ -1512,11 +1512,8 @@ function checkAttach(P: Record<string, unknown>, L: LayoutInput): Outcome {
       });
       continue;
     }
-    // a closed head of a role the rule lists in review_roles (e.g. a dependent head given as closed) needs review
-    if (h.type === "closed" && h.role && reviewRoles.has(h.role)) {
-      review.push({ head: h.id, role: h.role, issue: `role ${h.role} is in review_roles — judge with the mounting clauses of the rule / 검토 대상 역할의 헤드` });
-      continue;
-    }
+    // review_roles names the roles of heads without a thermal element (open dependent heads); they are reviewed like any
+    // open head below. A closed head has a thermal element, so its distance is measured whatever its role.
     let d: number | undefined;
     let from = "";
     if (h.surface_z !== undefined) {
@@ -1537,7 +1534,8 @@ function checkAttach(P: Record<string, unknown>, L: LayoutInput): Outcome {
     byRole.get(k)!.add(r3(d));
     if (h.type === "closed") maxClosed = maxClosed === null ? d : Math.max(maxClosed, d);
     if (d < -EPS) viol.push({ head: h.id, dist_m: disp(d, lim), from, issue: "above its mounting surface / 부착면보다 높음" });
-    else if (d > lim + EPS) (h.type === "open" ? review : viol).push({ head: h.id, type: h.type, dist_m: disp(d, lim), from });
+    else if (d > lim + EPS)
+      (h.type === "open" ? review : viol).push({ head: h.id, type: h.type, ...(h.role && reviewRoles.has(h.role) ? { role: h.role } : {}), dist_m: disp(d, lim), from });
   }
   return {
     verdict: viol.length ? "FAIL" : review.length ? "REVIEW" : "PASS",
@@ -1554,7 +1552,7 @@ function checkAttach(P: Record<string, unknown>, L: LayoutInput): Outcome {
       ...(reviewRoles.size ? { review_roles: [...reviewRoles] } : {}),
     },
     ...(review.length && !viol.length
-      ? { note: "open heads, heads under a duct / shelf / beam, heads of a review role or without z — judge with the obstruction / mounting clauses of the rule / 관련 조항과 함께 검토" }
+      ? { note: "open heads (dependent heads without a thermal element), heads under a duct / shelf / beam or without z — judge with the obstruction / mounting clauses of the rule; closed heads are measured whatever their role / 개방형·장애물 아래 헤드는 관련 조항과 함께 검토, 폐쇄형은 역할과 무관하게 측정" }
       : {}),
   };
 }

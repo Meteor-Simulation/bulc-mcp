@@ -186,11 +186,18 @@ describe("H3 — attach: heads under a listed obstruction or of a listed role ar
     }
   });
 
-  test("a closed head whose role is in review_roles", () => {
-    const r = att([{ id: "m", x: 0, y: 0, z: 2.0, type: "closed", role: "dep" }], []);
-    assert.equal(r.verdict, "REVIEW");
-    assert.equal(r.items[0].role, "dep");
-    assert.deepEqual(r.details.review_roles, ["dep", "dependent", "open"]);
+  test("review_roles names heads without a thermal element: the head type decides", () => {
+    // a dependent head given without a type is an open head: reviewed, with its role in the item
+    const open = att([{ id: "d", x: 0, y: 0, z: 2.0, role: "dep" }], []);
+    assert.equal(open.verdict, "REVIEW");
+    assert.equal(open.items[0].role, "dep");
+    assert.equal(open.items[0].type, "open");
+    // a closed head has a thermal element: it is measured whatever its role, and 1.0 m below the ceiling fails
+    const closed = att([{ id: "m", x: 0, y: 0, z: 2.0, type: "closed", role: "dep" }], []);
+    assert.equal(closed.verdict, "FAIL");
+    assert.equal(closed.measured, 1);
+    assert.equal(closed.items[0].type, "closed");
+    assert.deepEqual(closed.details.review_roles, ["dep", "dependent", "open"]);
   });
 
   test("a closed head away from the beam is still measured from the ceiling", () => {

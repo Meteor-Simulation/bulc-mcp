@@ -70,7 +70,8 @@ nodes:
   `clearance {clear_radius_m, wall_clear_m}`, `attach {max_m, review_roles, review_under_kinds}`, `qr_heads {head_type, rti_max}`,
   `system_type {system, otherwise}`, `zone_flow {q_head_Lmin, p_MPa}`, `duct_below {width_limit_m}`,
   `obstruction {spacing_factor, defer_wider_than_m}`. `otherwise: review` 는 설비 방식이 다를 때 불합격 대신 단서 검토(REVIEW)로,
-  `review_roles`·`review_under_kinds` 는 해당 역할의 헤드나 덕트·선반·보 아래 헤드를 천장 기준 불합격 대신 검토로,
+  `review_under_kinds` 는 덕트·선반·보 아래 헤드를 천장 기준 불합격 대신 검토로 돌리고, `review_roles` 는 감열부가 없는
+  헤드(개방형 종속 헤드 등)의 역할 이름으로 검토 항목에 표시됩니다(폐쇄형 헤드는 역할과 무관하게 부착면 거리를 잽니다).
   `defer_wider_than_m` 은 그보다 넓은 장애물을 덕트 규칙에 넘기는 값입니다. 그 밖의 규칙은 `check: null` 이며
   검토 결과에 사람이 확인할 항목(MANUAL)으로 나옵니다. 검토는 언제나 규칙의 `params` 값으로 하고 코드 안의 숫자를 쓰지 않습니다.
 

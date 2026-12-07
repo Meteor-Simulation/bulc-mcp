@@ -33,7 +33,7 @@ export const ontoCheckLayout: LocalTool = {
     description:
       `${ONTO_PREFIX} Checks a head layout against the params of the rules that apply (space → bulc_onto_rules_for, and/or rules): ` +
       "coverage (exact bound), skip_pairs, clearance, attach (surface_z, else ceiling_m; under " +
-      "a listed duct / shelf / beam or of a listed role → REVIEW), qr_heads, system_type, zone_flow (flow, and pressure if the rule " +
+      "a listed duct / shelf / beam, and open heads → REVIEW), qr_heads, system_type, zone_flow (flow, and pressure if the rule " +
       "gives one), duct_below, obstruction; others MANUAL. Distance runs through walls: an inner full-height wall with floor on both " +
       "sides makes a coverage PASS REVIEW — check each room as its own area. No coverage rule → REVIEW. Obstacle kinds: column, " +
       "wall, duct, shelf, beam, pipe, light (plurals, 기둥, 벽 understood; others refused). Units m, L/min, MPa. Or space_file + " +
