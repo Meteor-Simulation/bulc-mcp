@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
   "generatedFrom": "BULC desktop app — AI tool registry (names, descriptions and input schemas only)",
-  "appVersion": "0.103.0",
-  "generatedAt": "2026-11-07T08:48:51.779Z",
+  "appVersion": "0.108.0",
+  "generatedAt": "2026-12-17T01:52:23.508Z",
   "toolCount": 298,
-  "sha256": "5111e524871e4067b6e536c02f13438b5e1e8f1f7737c58a954f6dad2855c019",
-  "toolsHash": "5111e524871e4067",
+  "sha256": "d82ce3160427a79ae2084e835da55d2db6ceab8846a71f28bb11c4428c4355ed",
+  "toolsHash": "d82ce3160427a79a",
   "tools": [
     {
       "name": "add_obstacle",
@@ -1223,7 +1223,7 @@
           },
           "part_id": {
             "type": "string",
-            "description": "Particle class for MPUV/ADD/AMPUA etc."
+            "description": "Particle class for MPUV/ADD/AMPUA etc. Vegetation (WFDS): SURFACE DENSITY (kg/m2) / MASS FLUX (kg/m2/s) / OXIDATIVE HRRPUA (kW/m2) with part_id = the vegetation &PART and xb + spatial_statistic integrate over those particles; OXIDATIVE HRRPUA without part_id is a wall quantity (xyz + ior)."
           },
           "spatial_statistic": {
             "type": "string",
@@ -1442,7 +1442,7 @@
           },
           "part_id": {
             "type": "string",
-            "description": "Particle class for MPUV/ADD/AMPUA etc."
+            "description": "Particle class for MPUV/ADD/AMPUA etc. Vegetation (WFDS): SURFACE DENSITY (kg/m2) / MASS FLUX (kg/m2/s) / OXIDATIVE HRRPUA (kW/m2) with part_id = the vegetation &PART and xb + spatial_statistic integrate over those particles; OXIDATIVE HRRPUA without part_id is a wall quantity (xyz + ior)."
           },
           "spatial_statistic": {
             "type": "string",
@@ -1698,13 +1698,13 @@
     },
     {
       "name": "add_nozzle",
-      "description": "Convenience: add a Lagrangian-particle virtual fuel nozzle (e.g. hydrogen TPRD jet release). Automatically creates DEVC (QUANTITY=TIME, SETPOINT=0, ORIENTATION), PROP (MASS_FLOW_RATE / FLOW_RAMP / PARTICLE_VELOCITY / SPRAY_ANGLE / PARTICLES_PER_SECOND), PART (SPEC_ID / DIAMETER / MONODISPERSE / INITIAL_TEMPERATURE), the fuel SPEC (FORMULA + liquid-droplet properties taken from the built-in fuel database) and aligns REAC (FUEL / RADIATIVE_FRACTION / SOOT_YIELD / CO_YIELD) when no reaction is set yet.",
+      "description": "Convenience: add a Lagrangian-particle virtual fuel nozzle (e.g. hydrogen TPRD jet release), or update the nozzle with this id if it already exists (only the values you give are changed — also works after the project was saved and reopened, when the nozzle is a nozzle object). Creates DEVC (opening condition, ORIENTATION), PROP (MASS_FLOW_RATE / FLOW_RAMP / PARTICLE_VELOCITY / SPRAY_ANGLE / PARTICLES_PER_SECOND / OFFSET / SPRAY_PATTERN_* / FLOW_TAU), PART (SPEC_ID / DIAMETER / MONODISPERSE / INITIAL_TEMPERATURE), the fuel SPEC (FORMULA + liquid-droplet properties from the built-in fuel database, only where missing) and aligns REAC (FUEL / RADIATIVE_FRACTION / SOOT_YIELD / CO_YIELD) when no reaction is set yet. Opening condition `open`: time (default, t = 0 s — written as QUANTITY='TIME', SETPOINT), temperature (gas temperature at the nozzle reaches a value), link (thermal link: RTI + activation temperature on the PROP), ctrl (an existing &CTRL) or devc (a device trips).",
       "inputSchema": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "Nozzle base ID (e.g. TPRD)"
+            "description": "Nozzle ID (e.g. TPRD). An existing nozzle with this ID is updated."
           },
           "xyz": {
             "type": "array",
@@ -1713,7 +1713,7 @@
             },
             "minItems": 3,
             "maxItems": 3,
-            "description": "Nozzle exit position [x,y,z] (m)"
+            "description": "Nozzle exit position [x,y,z] (m). Required for a new nozzle."
           },
           "orientation": {
             "type": "array",
@@ -1757,6 +1757,14 @@
             "type": "number",
             "description": "Droplet initial temperature in °C (default: the fuel's boiling point −2~3°C, e.g. -255 for hydrogen)"
           },
+          "monodisperse": {
+            "type": "boolean",
+            "description": "Single droplet size (default true)"
+          },
+          "sampling_factor": {
+            "type": "number",
+            "description": "PART SAMPLING_FACTOR — every n-th particle is written to the particle file (default 10)"
+          },
           "flow_ramp_points": {
             "type": "array",
             "items": {
@@ -1767,12 +1775,78 @@
               "minItems": 2,
               "maxItems": 2
             },
-            "description": "Mass-flow time series [[t,f],...] multiplying MASS_FLOW_RATE (blowdown decay etc.)"
+            "description": "Mass-flow time series [[t,f],...] multiplying MASS_FLOW_RATE (blowdown decay etc.). t counts from the moment the nozzle opens."
+          },
+          "flow_tau": {
+            "type": "number",
+            "description": "PROP FLOW_TAU in s — flow ramps up with tanh(t/τ) (τ>0) or (t/|τ|)² (τ<0) after opening. Overrides flow_ramp_points in FDS."
+          },
+          "offset": {
+            "type": "number",
+            "description": "PROP OFFSET in m — distance from the nozzle at which droplets are inserted (FDS default 0.05)"
+          },
+          "spray_pattern_shape": {
+            "type": "string",
+            "enum": [
+              "GAUSSIAN",
+              "UNIFORM"
+            ],
+            "description": "PROP SPRAY_PATTERN_SHAPE (FDS default GAUSSIAN)"
+          },
+          "spray_pattern_mu": {
+            "type": "number",
+            "description": "PROP SPRAY_PATTERN_MU in degrees — angle of maximum density for the GAUSSIAN pattern"
+          },
+          "spray_pattern_beta": {
+            "type": "number",
+            "description": "PROP SPRAY_PATTERN_BETA — width parameter of the GAUSSIAN pattern (FDS default 5)"
+          },
+          "open": {
+            "type": "object",
+            "description": "Opening condition. {mode:\"time\", time: s} opens at that time (default {mode:\"time\", time:0} = from the start). {mode:\"temperature\", temperature: °C} opens when the gas temperature at the nozzle reaches the value. {mode:\"link\", activation_temperature: °C, rti: (m·s)^½} opens by a thermal link (RTI default 100). {mode:\"ctrl\", ctrl_id} opens when that &CTRL becomes true. {mode:\"devc\", devc_id} opens when that device (detector, thermocouple with a setpoint, another head …) trips. The opening condition is always written explicitly.",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "time",
+                  "temperature",
+                  "link",
+                  "ctrl",
+                  "devc"
+                ]
+              },
+              "time": {
+                "type": "number",
+                "description": "Opening time in s (mode time)"
+              },
+              "temperature": {
+                "type": "number",
+                "description": "Gas temperature in °C (mode temperature)"
+              },
+              "activation_temperature": {
+                "type": "number",
+                "description": "Link activation temperature in °C (mode link)"
+              },
+              "rti": {
+                "type": "number",
+                "description": "Link RTI in (m·s)^½ (mode link, default 100)"
+              },
+              "ctrl_id": {
+                "type": "string",
+                "description": "ID of an existing &CTRL (mode ctrl)"
+              },
+              "devc_id": {
+                "type": "string",
+                "description": "ID of an existing device whose activation opens the nozzle (mode devc)"
+              }
+            },
+            "required": [
+              "mode"
+            ]
           }
         },
         "required": [
-          "id",
-          "xyz"
+          "id"
         ]
       },
       "category": "device",
@@ -1949,7 +2023,7 @@
     },
     {
       "name": "add_control",
-      "description": "Add a CTRL control logic element. FUNCTION_TYPE: logic ANY/ALL/NOT/XOR/X_OF_N(N), TIME_DELAY(delay), KILL/RESTART, DEADBAND(setpoint+setpoint2+on_bound), CUSTOM(ramp_id), PID(target_value+gains), math ABS/EXP/LOG/SIN/COS/ASIN/ACOS/ATAN/SUM/SUBTRACT/MULTIPLY/DIVIDE/POWER/MIN/MAX (with setpoint+trip_direction they act as boolean gates). INPUT_ID accepts device IDs, other CTRL IDs, or CONSTANT.",
+      "description": "Add a CTRL control logic element. FUNCTION_TYPE (FDS 6.11.1 names): logic ANY/ALL/ONLY(N)/AT_LEAST(N), TIME_DELAY(delay), KILL/RESTART, DEADBAND(setpoint+setpoint2+on_bound), CUSTOM(ramp_id), PID(target_value+gains), math ABS/EXP/LOG/SIN/COS/ASIN/ACOS/ATAN/SUM/SUBTRACT/MULTIPLY/DIVIDE/POWER/MIN/MAX (with setpoint+trip_direction they act as boolean gates). INPUT_ID accepts device IDs, other CTRL IDs, or CONSTANT. NOT is not an FDS function: use ANY with initial_state=true and latch=false. A delay on a type other than TIME_DELAY is written as two controls (<id>_IN → <id> TIME_DELAY). DEADBAND and PID get LATCH=.FALSE. unless latch=true is given.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1959,7 +2033,7 @@
           },
           "function_type": {
             "type": "string",
-            "description": "One of the 25 FUNCTION_TYPEs above"
+            "description": "One of the FUNCTION_TYPEs above"
           },
           "input_id": {
             "type": "array",
@@ -1978,11 +2052,11 @@
           },
           "delay": {
             "type": "number",
-            "description": "Activation delay (s)"
+            "description": "Delay (s). TIME_DELAY: the delay itself. Other types: a TIME_DELAY control is inserted after this function"
           },
           "latch": {
             "type": "boolean",
-            "description": "Allow only one state change (FDS default true; CUSTOM/PID/DEADBAND default false)"
+            "description": "Allow only one state change (FDS default true; CUSTOM is always false; DEADBAND/PID are written false unless given)"
           },
           "initial_state": {
             "type": "boolean",
@@ -2022,7 +2096,7 @@
           },
           "n": {
             "type": "number",
-            "description": "X_OF_N / XOR threshold count"
+            "description": "ONLY / AT_LEAST threshold count N"
           },
           "control_force": {
             "type": "array",
@@ -2436,7 +2510,7 @@
     },
     {
       "name": "set_run_options",
-      "description": "Set simulation RUN options (RUN dialog): solver type (gpu / gpu_cutcell = octree cut-cell engine (beta), runs on the grid from the Mesh dialog cut-cell tab / cpu_openmp), CPU thread count, FDS output path.",
+      "description": "Set simulation RUN options (RUN dialog): solver type (gpu / gpu_cutcell = octree cut-cell engine (beta), runs on the grid from the Mesh dialog cut-cell tab / cpu_openmp), CPU thread count, FDS output path, and the GPU engine NanoVDB 3D field output (nvdb).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2453,6 +2527,62 @@
           },
           "fds_output_path": {
             "type": "string"
+          },
+          "nvdb": {
+            "type": "object",
+            "description": "NanoVDB 3D field output of the GPU engine (RUN dialog '3D field output (NanoVDB)'; used only with solver_type gpu, saved in .bulc). Only the given keys change. Writes <CHID>_nvdb/*.nvdb + manifest.json.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "FDS_GPU_NVDB — on/off (default false)"
+              },
+              "dt": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Frame interval [s] (FDS_GPU_NVDB_DT); 0 = use &DUMP DT_PL3D (default)"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "temperature",
+                    "u",
+                    "v",
+                    "w",
+                    "hrrpuv",
+                    "soot",
+                    "smoke_density",
+                    "o2",
+                    "co2",
+                    "co",
+                    "fuel",
+                    "h2o",
+                    "visibility",
+                    "devices"
+                  ]
+                },
+                "description": "Fields to write (FDS_GPU_NVDB_FIELDS); [] = all (default)"
+              },
+              "thresh": {
+                "type": "string",
+                "description": "Active threshold in field units (FDS_GPU_NVDB_THRESH): one value or 'name=value' pairs, e.g. 'temperature=0.5,soot=0' (0 = lossless, negative = keep every block); '' = per-field default"
+              },
+              "copy_input": {
+                "type": "boolean",
+                "description": "FDS_GPU_NVDB_COPY_INPUT — keep a copy of the input .fds in the output folder (default true)"
+              },
+              "trn": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "resample",
+                  "index"
+                ],
+                "description": "FDS_GPU_NVDB_TRN — decks with stretched &TRNX/Y/Z grids only: 'resample' = resample stretched axes onto a uniform grid so the NanoVDB transform alone gives world positions, 'index' = keep the computational grid (positions from manifest face coordinates); '' = engine default (resample)"
+              }
+            },
+            "additionalProperties": false
           }
         }
       },
@@ -3905,7 +4035,7 @@
           },
           "advanced": {
             "type": "object",
-            "description": "Other &SURF keys as {FDS_KEY: value} (GUI surface editor 'Advanced' tab), e.g. {\"ROUGHNESS\":0.001,\"MOISTURE_FRACTION\":0.1,\"SPYRO_TH\":1}. Strings are quoted for you; null removes a key. Keys that have a field here (HRRPUA, TMP_FRONT, …) are refused.",
+            "description": "Other &SURF keys as {FDS_KEY: value} (GUI surface editor 'Advanced' tab), e.g. {\"ROUGHNESS\":0.001,\"MOISTURE_FRACTION\":0.1,\"SPYRO_TH\":1}. Strings are quoted for you; numeric lists like \"1.,3.\" stay raw; null removes a key. Keys that have a field here (HRRPUA, TMP_FRONT, …) are refused. Wildfire keys the GPU engine reads (WFDS round, same as the editor's 'Wildfire' section): level-set ignition/spread VEG_LSET_IGNITE_TIME (s, default 1E9 = never), VEG_LSET_ROS_00 (m/s, default 0), VEG_LSET_ROS_FIXED (logical, default false), VEG_LSET_ROS_HEAD / VEG_LSET_ROS_FLANK / VEG_LSET_ROS_BACK (m/s, default 0; in the FDS 6.10.1 McArthur branch, LEVEL_SET_ELLIPSE=F, ROS_HEAD multiplies the wind correlation (0.165+0.534·U)·0.523), VEG_LSET_WIND_EXP (-, default 1), VEG_LSET_TAN2 (logical, default false); FDS 6.11.1-only VEG_LSET_WIND_HEIGHT (m, default -1 = 6.1 m) and VEG_LSET_WIND_RAMP (RAMP ID) — CPU FDS 6.10.1 cannot read them and the GPU engine refuses them together with the 6.10.1-only ROS_HEAD/FLANK/BACK/WIND_EXP/TAN2; Rothermel fuel VEG_LSET_FUEL_INDEX (integer 0-13, 0 = custom fuel), VEG_LSET_HT (m), VEG_LSET_BETA (-), VEG_LSET_SIGMA (1/m), VEG_LSET_SURF_LOAD (kg/m2), VEG_LSET_FIREBASE_TIME (s) (all default -1 = derived from the fuel model), moisture VEG_LSET_M1 / VEG_LSET_M10 / VEG_LSET_M100 (kg/kg, default 0.03 / 0.04 / 0.05), VEG_LSET_MLW / VEG_LSET_MLH (kg/kg, default 0.70), VEG_LSET_CHAR_FRACTION (-, default 0.2), VEG_LSET_QCON (kW/m2, read but unused by FDS); embers EMBER_GENERATION_HEIGHT (m, one value or a 'min,max' pair), EMBER_YIELD (kg/kg), EMBER_IGNITION_POWER_MEAN (kW), EMBER_IGNITION_POWER_SIGMA (kW, default 0.001), EMBER_TRACKING_RATIO (-, default 100); boundary-fuel vegetation MASS_PER_VOLUME (kg/m3, default 0), SURFACE_VOLUME_RATIO (1/m), DRAG_COEFFICIENT (-, default 2.8), SHAPE_FACTOR (-, default 0.25). Level-set keys need &MISC LEVEL_SET_MODE (set_ambient extra).",
             "additionalProperties": true
           }
         },
@@ -4194,7 +4324,7 @@
           },
           "advanced": {
             "type": "object",
-            "description": "Other &SURF keys as {FDS_KEY: value} (GUI surface editor 'Advanced' tab), e.g. {\"ROUGHNESS\":0.001,\"MOISTURE_FRACTION\":0.1,\"SPYRO_TH\":1}. Strings are quoted for you; null removes a key. Keys that have a field here (HRRPUA, TMP_FRONT, …) are refused.",
+            "description": "Other &SURF keys as {FDS_KEY: value} (GUI surface editor 'Advanced' tab), e.g. {\"ROUGHNESS\":0.001,\"MOISTURE_FRACTION\":0.1,\"SPYRO_TH\":1}. Strings are quoted for you; numeric lists like \"1.,3.\" stay raw; null removes a key. Keys that have a field here (HRRPUA, TMP_FRONT, …) are refused. Wildfire keys the GPU engine reads (WFDS round, same as the editor's 'Wildfire' section): level-set ignition/spread VEG_LSET_IGNITE_TIME (s, default 1E9 = never), VEG_LSET_ROS_00 (m/s, default 0), VEG_LSET_ROS_FIXED (logical, default false), VEG_LSET_ROS_HEAD / VEG_LSET_ROS_FLANK / VEG_LSET_ROS_BACK (m/s, default 0; in the FDS 6.10.1 McArthur branch, LEVEL_SET_ELLIPSE=F, ROS_HEAD multiplies the wind correlation (0.165+0.534·U)·0.523), VEG_LSET_WIND_EXP (-, default 1), VEG_LSET_TAN2 (logical, default false); FDS 6.11.1-only VEG_LSET_WIND_HEIGHT (m, default -1 = 6.1 m) and VEG_LSET_WIND_RAMP (RAMP ID) — CPU FDS 6.10.1 cannot read them and the GPU engine refuses them together with the 6.10.1-only ROS_HEAD/FLANK/BACK/WIND_EXP/TAN2; Rothermel fuel VEG_LSET_FUEL_INDEX (integer 0-13, 0 = custom fuel), VEG_LSET_HT (m), VEG_LSET_BETA (-), VEG_LSET_SIGMA (1/m), VEG_LSET_SURF_LOAD (kg/m2), VEG_LSET_FIREBASE_TIME (s) (all default -1 = derived from the fuel model), moisture VEG_LSET_M1 / VEG_LSET_M10 / VEG_LSET_M100 (kg/kg, default 0.03 / 0.04 / 0.05), VEG_LSET_MLW / VEG_LSET_MLH (kg/kg, default 0.70), VEG_LSET_CHAR_FRACTION (-, default 0.2), VEG_LSET_QCON (kW/m2, read but unused by FDS); embers EMBER_GENERATION_HEIGHT (m, one value or a 'min,max' pair), EMBER_YIELD (kg/kg), EMBER_IGNITION_POWER_MEAN (kW), EMBER_IGNITION_POWER_SIGMA (kW, default 0.001), EMBER_TRACKING_RATIO (-, default 100); boundary-fuel vegetation MASS_PER_VOLUME (kg/m3, default 0), SURFACE_VOLUME_RATIO (1/m), DRAG_COEFFICIENT (-, default 2.8), SHAPE_FACTOR (-, default 0.25). Level-set keys need &MISC LEVEL_SET_MODE (set_ambient extra).",
             "additionalProperties": true
           },
           "unset": {
@@ -5072,7 +5202,7 @@
     },
     {
       "name": "add_bndf",
-      "description": "Add an animated boundary quantity (&BNDF) such as WALL TEMPERATURE or ADIABATIC SURFACE TEMPERATURE. Use spec_id for species quantities (MASS FLUX, SURFACE DEPOSITION, MPUA_Z, CPUA_Z, AMPUA_Z) and part_id for particle quantities (MPUA, CPUA, AMPUA). The GPU engine records these 7 quantities: WALL TEMPERATURE, WALL HEAT FLUX, NET HEAT FLUX, RADIATIVE HEAT FLUX, CONVECTIVE HEAT FLUX, INCIDENT HEAT FLUX, BACK WALL TEMPERATURE. Any other quantity needs CPU FDS (the GPU engine warns and falls back to WALL HEAT FLUX). WALL HEAT FLUX is a GPU-engine-only name — use NET HEAT FLUX when the deck must also run on CPU FDS.",
+      "description": "Add an animated boundary quantity (&BNDF). The GPU engine records: WALL TEMPERATURE, WALL HEAT FLUX (aliases NET HEAT FLUX, TOTAL HEAT FLUX), CONVECTIVE HEAT FLUX, RADIATIVE HEAT FLUX, INCIDENT HEAT FLUX, BACK WALL TEMPERATURE, WALL THICKNESS, HEAT TRANSFER COEFFICIENT, VISCOUS WALL UNITS, FRICTION VELOCITY, THERMAL WALL UNITS, CONVECTIVE HEAT TRANSFER REGIME, GAUGE HEAT FLUX, RADIOMETER, ADIABATIC SURFACE TEMPERATURE; per part_id class CPUA (kW/m2) and MPUA (kg/m2) of liquid droplets, AMPUA (kg/m2); BURNING RATE (kg/m2/s) on level-set decks and MATL-layer pyrolysis walls (burner faces 0); on &MISC LEVEL_SET_MODE > 0 decks only, FIRE ARRIVAL TIME (s; >= 9E5 = not reached), FIRE RESIDENCE TIME (s), LS SPREAD RATE (m/s). Other quantities (every spec_id one) need CPU FDS: the GPU engine warns and skips them. WALL HEAT FLUX is a GPU-only name — use NET HEAT FLUX when the deck must also run on CPU FDS. cell_centered sets CELL_CENTERED (GPU supported); for an existing entry it only updates that flag.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5082,11 +5212,15 @@
           },
           "spec_id": {
             "type": "string",
-            "description": "Species ID, for species-based quantities"
+            "description": "Species ID, for species quantities (MASS FLUX, SURFACE DEPOSITION, MPUA_Z, CPUA_Z, AMPUA_Z) — all CPU FDS only"
           },
           "part_id": {
             "type": "string",
-            "description": "Particle class ID, for particle-based quantities"
+            "description": "Particle class ID (&PART), for particle quantities (MPUA, CPUA, AMPUA). CPUA/MPUA take a liquid droplet PART class — the GPU engine writes one file per class, labelled '<PART_ID> CPUA' (kW/m2) / '<PART_ID> MPUA' (kg/m2) / '<PART_ID> AMPUA' (kg/m2, mass accumulated at each particle's first wall hit)."
+          },
+          "cell_centered": {
+            "type": "boolean",
+            "description": "&BNDF CELL_CENTERED — true writes wall-cell (cell-centre) values without interpolating to patch corners (BNDC in the .smv; supported by the GPU engine). Omit to leave the key out of the deck (FDS default .FALSE.)."
           }
         },
         "required": [

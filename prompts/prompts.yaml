@@ -23,10 +23,10 @@ prompts:
       2. 연결되면 project_info(구버전 앱은 get_project_summary)로 현재 프로젝트·층·저장 여부를 읽습니다. 앱 버전에 따라 도구가 다르므로 tools/list 에 있는 도구만 씁니다(GEN-005).
       3. 목표에 맞는 플레이북을 고릅니다(bulc_knowledge_search 또는 아래 목록). 도면 파일이 있으면 bulc_drawing_intake 로 분류합니다.
       4. 도구를 부르기 전에 계획한 순서를 bulc_plan_check 로 점검합니다.
-      5. 목표가 비어 있으면 사용자에게 무엇을 할지 묻습니다(화재·연기, 피난, HVAC 제연, 스프링클러·물분무, 덱 점검).
+      5. 목표가 비어 있으면 사용자에게 무엇을 할지 묻습니다(화재·연기, 피난, HVAC 제연, 스프링클러·물분무, 산불, 덱 점검).
       6. 프로젝트 열기·저장은 project_open / project_save, 실행은 sim_preflight → 사용자 확인 → sim_start 입니다(GEN-014, GEN-016).
 
-      플레이북 / Playbooks: bulc://knowledge/playbooks/01-architectural-drawing-fire-aset, 02-evacuation-fed-rset, 03-hvac-smoke-control, 04-sprinkler-design-fds-activation, 05-marine-water-spray-iso, 06-troubleshooting
+      플레이북 / Playbooks: bulc://knowledge/playbooks/01-architectural-drawing-fire-aset, 02-evacuation-fed-rset, 03-hvac-smoke-control, 04-sprinkler-design-fds-activation, 05-marine-water-spray-iso, 06-troubleshooting, 07-wildfire
 
   - name: drawing-to-fire-aset
     title: {ko: "건축 도면 → 화재·연기 해석 → ASET", en: "Architectural drawing → fire/smoke model → ASET"}
@@ -129,6 +129,30 @@ prompts:
       1. bulc_drawing_intake {"path": "<경로>", "purpose": "water_spray"} 로 분류합니다. 파일은 이 PC 의 앱이 읽고 어디에도 올리지 않습니다(GEN-012).
       2. spr_analyze_drawing → 열린 끝·참조선·모호한 항목을 사용자에게 확인 → spr_import_network 를 dryRun 으로 먼저 부릅니다(DRW-006, DRW-007).
       3. 노즐 요구압·설계 밀도는 사양서·기준에서 받습니다(SPR-025, SPR-053).
+
+  - name: wildfire
+    title: {ko: "산불(레벨셋 확산)·지형·불씨 해석", en: "Wildfire (level-set spread), terrain and embers"}
+    description: "레벨셋 모드·바람·지형·연료 표면·점화를 설정하고, 불 도착 시각·지형 위 슬라이스를 출력해 GPU 엔진으로 실행·확인합니다. Set up the level-set mode, wind, terrain, fuel surfaces and ignition, add fire-arrival and above-ground outputs, then run and check on the GPU engine."
+    arguments:
+      - {name: terrain, description: "지형 자료(ZVALS 표·삼각망·.bingeom 경로) 또는 평지 / terrain data (ZVALS table, triangle mesh, .bingeom path) or flat ground", required: false}
+      - {name: wind, description: "풍속(m/s)과 풍향(불어오는 방위, 270 = 서풍) / wind speed and the direction it blows from", required: false}
+      - {name: fuel, description: "Anderson 연료 모델 번호(1∼13) 또는 사용자 연료 값, 수분 / fuel model number or custom fuel values, moisture", required: false}
+      - {name: ignition, description: "점화 구역(XB)과 시각(s) / ignition area and time", required: false}
+    playbook: 07-wildfire
+    rules: []
+    template: |
+      산불 해석을 준비하고 실행합니다. Set up and run a wildfire case.
+
+      - 지형 / terrain: {{terrain}}
+      - 바람 / wind: {{wind}}
+      - 연료 / fuel: {{fuel}}
+      - 점화 / ignition: {{ignition}}
+
+      먼저 할 일 / First moves
+      1. bulc_connection_status 와 project_info 로 연결과 현재 프로젝트를 봅니다. 지형·연료·바람·점화 값은 사용자에게 받고 지어내지 않습니다(GEN-011, GEN-015).
+      2. 레벨셋 확산 표면(VEG_LSET_*)을 쓰면 set_expert_settings {"group": "MISC", "set": {"LEVEL_SET_MODE": n}} 를 함께 줍니다(SURF-007). FDS 6.10.1 전용 키와 6.11.1 전용 키를 섞지 않습니다(SURF-008).
+      3. 지형(&GEOM ZVALS)과 지형 위 슬라이스(&SLCF AGL_SLICE)는 전용 도구가 없으므로 preview_fds → fds_apply_text(dryRun 먼저)로 넣고, AGL 슬라이스에는 CELL_CENTERED 를 주지 않습니다(GEN-017, OUT-009).
+      4. 실행은 solver gpu 로 합니다 — 컷셀 전용 엔진(gpu_cutcell)은 레벨셋 덱에서 시작 단계에 멈춥니다(SIM-015). sim_preflight 의 errors 와 deck.deckErrors 를 함께 보고, 사용자 확인 뒤 sim_start 합니다(GEN-016).
 
   - name: troubleshooting
     title: {ko: "문제 해결", en: "Troubleshooting"}
