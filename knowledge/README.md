@@ -1,12 +1,12 @@
 # BULC 지식 팩 — LLM 이 BULC MCP 를 틀리지 않게 쓰기 위한 온톨로지·규칙·플레이북
 
-이 폴더는 BULC MCP 서버(화재·연기 해석, 피난, HVAC 제연, 스프링클러·물분무 수리계산)를 조작하는 LLM 에이전트가 참고하는 자료입니다.
+이 폴더는 BULC MCP 서버(화재·연기 해석, 산불, 피난, HVAC 제연, 스프링클러·물분무 수리계산)를 조작하는 LLM 에이전트가 참고하는 자료입니다.
 도구 사용법(인자·스키마)은 서버의 `tools/list` 가 알려 주고, 이 폴더는 **무엇을 어떤 순서로, 어떤 단위와 좌표로, 무엇을 확인하며** 해야 하는지를 알려 줍니다.
 
-기준: FDS 6.10.1, BULC 도구 목록(앱 0.103, 2026-11). 0.88 이하 앱에서 달라지는 점(프로젝트 파일·실행·피난 실행·건축 도면 도구가 없음)은 각 규칙의 fix 에 대안으로 적었습니다(`ontology.yaml` `conventions.app_versions`). 엔진 지원 범위가 바뀔 수 있는 규칙은 `confidence: engine_snapshot`, 법규 힌트는 `confidence: regulatory_verify` 로 표시했습니다.
+기준: FDS 6.10.1, BULC 도구 목록(앱 0.108, 2026-12). 0.88 이하 앱에서 달라지는 점(프로젝트 파일·실행·피난 실행·건축 도면 도구가 없음)은 각 규칙의 fix 에 대안으로 적었습니다(`ontology.yaml` `conventions.app_versions`). 엔진 지원 범위가 바뀔 수 있는 규칙은 `confidence: engine_snapshot`, 법규 힌트는 `confidence: regulatory_verify` 로 표시했습니다.
 
-*English summary: this folder is the knowledge pack an LLM agent reads while driving BULC — a domain ontology, 213 machine-readable
-rules (condition → check → fix) with 38 common LLM mistakes, six step-by-step playbooks, a Korean ↔ English ↔ FDS ↔ tool glossary
+*English summary: this folder is the knowledge pack an LLM agent reads while driving BULC — a domain ontology, 219 machine-readable
+rules (condition → check → fix) with 38 common LLM mistakes, seven step-by-step playbooks, a Korean ↔ English ↔ FDS ↔ tool glossary
 and an FDS 6.10.1 key reference. Rule and class names are English; explanations are Korean with English titles.*
 
 ## MCP 로 읽는 법 / How agents read it
@@ -14,7 +14,7 @@ and an FDS 6.10.1 key reference. Rule and class names are English; explanations 
 | 방법 | 예 |
 |---|---|
 | MCP resources | `bulc://knowledge/index`(이 문서), `bulc://knowledge/ontology`, `bulc://knowledge/rules`, `bulc://knowledge/rule/FIRE-001`, `bulc://knowledge/rules/sprinkler`, `bulc://knowledge/class/Mesh`, `bulc://knowledge/playbooks/<이름>`, `bulc://knowledge/glossary`, `bulc://knowledge/fds-6.10.1/keys`, `bulc://knowledge/fds-6.10.1/namelist/PROP` |
-| MCP prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `troubleshooting`, `review-fds-deck`, `sprinkler-ontology-design`, `build-ontology` |
+| MCP prompts | `bulc-start`, `drawing-to-fire-aset`, `evacuation-rset`, `hvac-smoke-control`, `sprinkler-design`, `marine-water-spray-iso`, `wildfire`, `troubleshooting`, `review-fds-deck`, `sprinkler-ontology-design`, `build-ontology` |
 | 온톨로지 팩 | `packs/` — 스프링클러 온톨로지(법규 조항 → 설계 규칙 → 공간 유형, 문헌·구성품·현상)와 사용자 팩의 형식. `bulc_onto_*` 도구와 `bulc://ontology/…` 로 읽습니다. [packs/README.md](packs/README.md) 참조 / domain ontology packs (sprinkler codes, clauses, design rules) read through the `bulc_onto_*` tools |
 | 로컬 도구(앱 없이 동작) | `bulc_knowledge_search`(규칙 id·키워드), `bulc_get_rules`(영역·심각도·도구별), `bulc_plan_check`(계획 점검), `bulc_drawing_intake`(도면 분류), `bulc_check_deck`(덱 점검), `bulc_mesh_advisor`(격자 조언) |
 | 도구 설명 | 앱 도구 설명 끝에 관련 규칙 id 가 붙습니다(`[bulc-mcp rules] …`). |
@@ -25,15 +25,16 @@ and an FDS 6.10.1 key reference. Rule and class names are English; explanations 
 |---|---|---|
 | `ontology.yaml` | 도메인 클래스(프로젝트·층·격자·벽·화원·장치·출력·피난·HVAC·배관망·도면 …), 속성의 단위, 관계, 각 객체를 만드는 도구, 관련 규칙 | 작업 시작 시 `conventions` 부분, 객체를 다룰 때 해당 클래스 |
 | `ontology.jsonld` | 같은 온톨로지의 JSON-LD 판(`scripts/build_ontology_jsonld.py` 로 생성) | 그래프·검색 도구에 넣을 때 |
-| `rules.yaml` | 기계가 읽는 규칙 213개(id, 분야, 심각도, 적용 대상, 조건, 확인 도구, 고치는 법)와 흔한 LLM 실수 38개 | 각 단계 전후, 오류가 났을 때 |
+| `rules.yaml` | 기계가 읽는 규칙 219개(id, 분야, 심각도, 적용 대상, 조건, 확인 도구, 고치는 법)와 흔한 LLM 실수 38개 | 각 단계 전후, 오류가 났을 때 |
 | `playbooks/01-architectural-drawing-fire-aset.md` | 건축 도면 → 건물 모델 → 화재·연기 해석 → ASET | |
 | `playbooks/02-evacuation-fed-rset.md` | 피난 + FED 화재 연계 → RSET | |
 | `playbooks/03-hvac-smoke-control.md` | HVAC 제연(배출·급기) | |
 | `playbooks/04-sprinkler-design-fds-activation.md` | 스프링클러 설계 → 수리계산 → FDS 작동 해석 | |
 | `playbooks/05-marine-water-spray-iso.md` | 배관 ISO 도면 → 구역 → 수원압력 역산 → 펌프 → 설계 검토 → 계산서 | |
 | `playbooks/06-troubleshooting.md` | 증상 → 원인 → 확인 → 고치는 법 | 막혔을 때 |
+| `playbooks/07-wildfire.md` | 산불(레벨셋 확산)·지형·불씨 → 출력 → GPU 실행 → 결과 | 산불·식생·지형 덱을 다룰 때 |
 | `glossary.md` | 한국어 ↔ English ↔ FDS 키워드 ↔ BULC 도구, 단위 바꾸기 표 | 사용자 표현을 도구로 옮길 때 |
-| `fds-6.10.1/keys.yaml` | 자주 쓰는 FDS 6.10.1 namelist 키(형식·단위·기본값·흔한 실수·BULC 도구)와 자주 보는 입력 오류 번호 | 덱을 읽거나 고칠 때 |
+| `fds-6.10.1/keys.yaml` | 자주 쓰는 FDS 6.10.1 namelist 키(형식·단위·기본값·흔한 실수·BULC 도구, 산불의 &WIND·&GEOM 지형·레벨셋 &SURF·불씨 &PART 포함)와 자주 보는 입력 오류 번호 | 덱을 읽거나 고칠 때 |
 | `scripts/validate_knowledge.py` | 규칙 id·클래스 참조·JSON-LD 최신 여부 점검(선택: 도구 목록 대조) | 이 폴더를 고친 뒤 |
 
 ## LLM 작업 순서(요약)

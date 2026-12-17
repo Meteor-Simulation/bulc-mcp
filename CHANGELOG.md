@@ -3,6 +3,40 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.4.0] — 2026-12-17
+
+**Wildfire (WFDS) support** in the knowledge pack and the app tool snapshot of BULC 0.108.0 (298 tools; tool names unchanged,
+schemas of 8 tools extended). Set-up, connection and ontology-pack features are unchanged from 4.3.0.
+
+### Added
+
+- **Playbook `07-wildfire`**: wildfire analysis from start to report — the three calculation methods (level set, boundary fuel
+  model, particle vegetation), domain and mesh, terrain (`&GEOM ZVALS`, `BINARY_FILE`), `&MISC LEVEL_SET_MODE` and `&WIND`,
+  fuel, ignition and embers, outputs (BNDF level-set quantities, slices above ground level, devices, NanoVDB, run record),
+  checks before the run, results, an engine support table and common mistakes. Which tool does what is spelled out, including
+  the steps that have no dedicated tool yet (AGL slices and `&PART EMBER_PARTICLE` go through `preview_fds` → `fds_apply_text`).
+- **Prompt `wildfire`** (arguments terrain, wind, fuel, ignition); `bulc-start` lists playbook 07.
+- **6 rules** (219 in total): SURF-007 (`LEVEL_SET_MODE` 1–5 when a level-set surface exists, ERROR 305), SURF-008 (do not mix
+  FDS 6.10.1-only and 6.11.1-only level-set keys), OUT-009 (no `CELL_CENTERED` on an `AGL_SLICE`, ERROR 961), SIM-015
+  (run level-set decks with the GPU engine, mesh resolution ratio ≤ 2), FIRE-020 (embers ignite only on upward-facing
+  Cartesian ground, not on `&GEOM` terrain faces), GEO-025 (terrain on an OPEN side face: compare near-boundary results with CPU FDS).
+- **FDS key reference**: `&MISC LEVEL_SET_MODE` · `LEVEL_SET_ELLIPSE`; new groups `&WIND`, `&GEOM` (terrain keys) and `&PART`
+  (ember keys); `&SURF` level-set, ember and boundary-fuel keys; `&SLCF AGL_SLICE`; error numbers 305 and 961. Defaults were
+  taken from the FDS 6.10.1 source.
+- **Glossary** chapter "산불·식생·지형" (24 terms) and six wildfire symptoms in the troubleshooting playbook.
+
+### Changed
+
+- App tool snapshot BULC 0.103.0 → **0.108.0**:
+  - `add_device` / `update_device`: `part_id` for vegetation quantities.
+  - `add_nozzle`: updates an existing nozzle, `open` modes, `flow_tau`, offset and `spray_pattern_*`.
+  - `add_control`: FDS 6.11.1 function names `ONLY` / `AT_LEAST`; `NOT` via `ANY` + `initial_state`.
+  - `set_run_options`: `nvdb` object (NanoVDB 3D output).
+  - `add_surface` / `update_surface`: wildfire keys (level set, embers, boundary fuel model).
+  - `add_bndf`: level-set quantities and `cell_centered`.
+- Rules brought up to the 0.108 engine: OUT-002 (supported slice quantities), OUT-005 (BNDF quantities the GPU engine writes,
+  including level-set quantities), DEVC-007, SIM-004 and SIM-005 (only `&BACK` is ignored; `&WIND` is used).
+
 ## [4.3.0] — 2026-12-08
 
 One-step set-up for ChatGPT, Gemini and Claude apps, and **ontology packs**: a built-in sprinkler ontology plus tools to build

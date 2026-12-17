@@ -78,7 +78,7 @@ groups:
 
   MISC:
     title: {en: Ambient conditions and global options, ko: 주변 조건·전역 옵션}
-    tools: [set_ambient, set_simulation_mode, set_turbulence_model, set_numerics]
+    tools: [set_ambient, set_simulation_mode, set_turbulence_model, set_numerics, set_expert_settings]
     keys:
       TMPA:
         type: real
@@ -119,6 +119,61 @@ groups:
         en: "Constant C in visibility = C / K (3 for light-reflecting, 8 for light-emitting signs)."
         ko: "가시거리 = C / 소광계수 의 C 입니다(반사형 3, 발광형 8)."
         rules: [ASET-003]
+      LEVEL_SET_MODE:
+        type: integer
+        default: 0
+        values: [0, 1, 2, 3, 4, 5]
+        en: >-
+          Level-set wildfire spread: 0 off; 1 spread with the &WIND wind only, gas phase not solved; 2 CFD wind, gas phase
+          frozen after the first user ignition; 3 CFD wind, gas phase solved; 4 and 5 also inject fuel gas and solve radiation
+          (5: the McArthur branch uses the &WIND wind). Any value > 0 turns pressure zones off. Set with
+          set_expert_settings(group='MISC').
+        ko: >-
+          레벨셋 산불 확산 모드입니다. 0 끔, 1 = &WIND 바람만 쓰고 기체를 풀지 않음, 2 = CFD 바람·사용자 점화 뒤 기체 고정,
+          3 = CFD 바람·기체 계속 풂, 4·5 = 연료 기체를 넣고 복사도 계산(5 의 McArthur 식은 &WIND 바람). 0 보다 크면 압력 존을 만들지 않습니다.
+        mistakes:
+          - "Leaving it 0 while a SURF has VEG_LSET_IGNITE_TIME / FUEL_INDEX / ROS_00 / ROS_HEAD — ERROR(305) (SURF-007)."
+          - "Running a level-set deck on the cutcell engine (gpu_cutcell) — it stops at start-up (SIM-015)."
+        rules: [SURF-007, SIM-015]
+      LEVEL_SET_ELLIPSE:
+        type: logical
+        default: true
+        en: >-
+          true = Rothermel spread with a Richards ellipse; false = McArthur grassland spread (VEG_LSET_ROS_HEAD/FLANK/BACK,
+          WIND_EXP). LEVEL_SET_ELLIPSE=.FALSE. is an FDS 6.10.1-only input.
+        ko: "참 = Rothermel 타원 확산, 거짓 = McArthur 초지 확산식(VEG_LSET_ROS_HEAD·FLANK·BACK·WIND_EXP). 거짓은 FDS 6.10.1 전용 입력입니다."
+        mistakes: ["Combining LEVEL_SET_ELLIPSE=.FALSE. with the 6.11.1-only VEG_LSET_WIND_RAMP / WIND_HEIGHT (SURF-008)."]
+        rules: [SURF-008]
+
+  WIND:
+    title: {en: Wind and atmospheric profile, ko: 바람·대기 분포}
+    tools: [set_expert_settings, get_expert_settings]
+    keys:
+      SPEED:
+        type: real
+        unit: m/s
+        default: "unset (no prescribed wind)"
+        en: "Wind speed at the reference height Z_REF."
+        ko: "기준 높이 Z_REF 의 풍속입니다."
+      DIRECTION:
+        type: real
+        unit: "°"
+        default: 270.0
+        en: "Direction the wind blows FROM (0 = north, 90 = east, 270 = west wind blowing towards +x)."
+        ko: "바람이 불어오는 방위입니다(0 = 북, 90 = 동, 270 = 서풍으로 +x 방향으로 붊)."
+        mistakes: ["Entering the direction the wind blows TO — 90 means an east wind blowing towards −x."]
+      Z_REF:
+        type: real
+        unit: m
+        default: 10.0
+        en: "Reference height of SPEED."
+        ko: "SPEED 의 기준 높이입니다."
+      Z_0:
+        type: real
+        unit: m
+        default: "0.03 when not given"
+        en: "Aerodynamic roughness length of the wind profile."
+        ko: "바람 분포의 공기역학적 거칠기 길이입니다."
 
   MESH:
     title: {en: Computational mesh, ko: 계산 격자}
@@ -204,6 +259,42 @@ groups:
         type: string
         en: "Opens/closes the hole from a device."
         ko: "장치로 여닫습니다."
+
+  GEOM:
+    title: {en: Triangulated geometry and terrain, ko: GEOM 삼각망·지형}
+    tools: [list_geoms, remove_geom, fds_apply_text]
+    keys:
+      ZVALS:
+        type: "real[]"
+        unit: m
+        en: >-
+          Terrain heights at the IJK grid points spanning XB (x1,x2,y1,y2 — at least four values, ERROR 708); the GEOM becomes
+          a terrain surface. No BULC tool creates it — open a .fds that has it (project_open) or add the line with fds_apply_text.
+        ko: "XB(x1,x2,y1,y2 — 네 값 이상, 아니면 ERROR 708)를 IJK 격자점으로 나눈 점마다의 지형 높이입니다. 만드는 도구는 없으며 .fds 를 열거나(project_open) fds_apply_text 로 넣습니다."
+        rules: [GEO-025]
+      IJK:
+        type: "integer[2]"
+        en: "Number of ZVALS points in x and y."
+        ko: "ZVALS 점의 x·y 방향 개수입니다."
+      IS_TERRAIN:
+        type: logical
+        default: false
+        en: "Marks a VERTS/FACES triangle mesh as terrain (a terrain-type BINARY_FILE sets it too)."
+        ko: "VERTS·FACES 삼각망을 지형으로 표시합니다(지형형 BINARY_FILE 도 참이 됨)."
+      BINARY_FILE:
+        type: string
+        en: "Binary geometry file (.bingeom) read from the folder of the .fds. Tetrahedra (VOLUS) go through this file — a VOLUS key on the &GEOM line is a read error (ERROR 101)."
+        ko: ".fds 폴더에서 읽는 이진 형상 파일(.bingeom)입니다. 사면체(VOLUS)는 이 파일로 줍니다 — &GEOM 줄에 VOLUS 키를 쓰면 ERROR(101)."
+      EXTEND_TERRAIN:
+        type: logical
+        default: false
+        en: "Extends a ZVALS terrain that lies entirely inside the domain out to the domain boundary; if its XB reaches the boundary, FDS warns and does not extend it."
+        ko: "계산 영역 안에 완전히 들어 있는 ZVALS 지형을 영역 경계까지 늘립니다. XB 가 경계에 닿으면 FDS 는 경고하고 늘리지 않습니다."
+      SURF_ID:
+        type: string
+        en: "Surface of the faces; for wildfire the fuel surface (VEG_LSET_* or MASS_PER_VOLUME)."
+        ko: "면의 표면입니다. 산불에서는 연료 표면(VEG_LSET_* 또는 MASS_PER_VOLUME)입니다."
+        rules: [FIRE-020]
 
   VENT:
     title: {en: Boundary patch on a solid face or the domain boundary, ko: 경계면(벤트)}
@@ -302,6 +393,170 @@ groups:
         default: "0.9 when not given (layered surfaces may take it from their materials)"
         en: "Surface emissivity."
         ko: "방사율입니다."
+      VEG_LSET_IGNITE_TIME:
+        type: real
+        unit: s
+        default: 1.0E9
+        en: "Level-set ignition time of the columns with this surface (1E9 = never). A value < 1E6 makes the surface a spread surface that needs LEVEL_SET_MODE > 0."
+        ko: "이 표면 기둥의 레벨셋 점화 시각입니다(1E9 = 점화 없음). 1E6 보다 작으면 확산 표면이 되어 LEVEL_SET_MODE > 0 이 필요합니다."
+        rules: [SURF-007]
+      VEG_LSET_ROS_00:
+        type: real
+        unit: m/s
+        default: 0.0
+        en: "No-wind, no-slope spread rate; > 0 makes a spread surface."
+        ko: "무풍·평지 확산 속도입니다. 0 보다 크면 확산 표면입니다."
+        rules: [SURF-007]
+      VEG_LSET_ROS_FIXED:
+        type: logical
+        default: false
+        en: "Keep the spread rate fixed."
+        ko: "확산 속도를 고정합니다."
+      VEG_LSET_ROS_HEAD:
+        type: real
+        unit: m/s
+        default: 0.0
+        en: "FDS 6.10.1-only. Head spread rate; in the McArthur branch (LEVEL_SET_ELLIPSE=.FALSE.) it multiplies the wind correlation (0.165 + 0.534·|U|) × 0.523."
+        ko: "FDS 6.10.1 전용. 머리 방향 확산 속도이며, McArthur 식(LEVEL_SET_ELLIPSE=.FALSE.)에서는 바람 상관식 (0.165 + 0.534·|U|) × 0.523 에 곱하는 계수입니다."
+        rules: [SURF-007, SURF-008]
+      VEG_LSET_ROS_FLANK:
+        type: real
+        unit: m/s
+        default: 0.0
+        en: "FDS 6.10.1-only. Flank spread rate (McArthur branch only)."
+        ko: "FDS 6.10.1 전용. 측면 확산 속도(McArthur 식에서만 씀)."
+        rules: [SURF-008]
+      VEG_LSET_ROS_BACK:
+        type: real
+        unit: m/s
+        default: 0.0
+        en: "FDS 6.10.1-only. Back spread rate (McArthur branch only)."
+        ko: "FDS 6.10.1 전용. 뒤쪽 확산 속도(McArthur 식에서만 씀)."
+        rules: [SURF-008]
+      VEG_LSET_WIND_EXP:
+        type: real
+        default: 1.0
+        en: "FDS 6.10.1-only. Exponent on the cosine between front normal and wind (McArthur branch only)."
+        ko: "FDS 6.10.1 전용. 앞선 법선과 바람이 이루는 각의 코사인 지수(McArthur 식에서만 씀)."
+        rules: [SURF-008]
+      VEG_LSET_TAN2:
+        type: logical
+        default: false
+        en: "FDS 6.10.1-only. Upslope head-rate factor from the squared slope (McArthur branch)."
+        ko: "FDS 6.10.1 전용. 오르막 머리 속도에 경사 기울기의 제곱을 곱합니다(McArthur 식)."
+        rules: [SURF-008]
+      VEG_LSET_WIND_HEIGHT:
+        type: real
+        unit: m
+        en: "FDS 6.11.1-only (CPU FDS 6.10.1 cannot read it). Height of the wind sample for the spread rate (6.1 m when not given)."
+        ko: "FDS 6.11.1 전용(CPU FDS 6.10.1 은 읽지 못함). 확산 속도에 쓰는 바람의 표본 높이입니다(주지 않으면 6.1 m)."
+        rules: [SURF-008]
+      VEG_LSET_WIND_RAMP:
+        type: string
+        en: "FDS 6.11.1-only (CPU FDS 6.10.1 cannot read it). RAMP ID that replaces the wind factor."
+        ko: "FDS 6.11.1 전용(CPU FDS 6.10.1 은 읽지 못함). 바람 계수를 대신하는 RAMP 이름입니다."
+        rules: [SURF-008]
+      VEG_LSET_FUEL_INDEX:
+        type: integer
+        default: 0
+        values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        en: "Anderson standard fuel model 1–13; 0 = custom fuel from VEG_LSET_SIGMA/HT/SURF_LOAD/BETA. > 0 makes a spread surface."
+        ko: "Anderson 표준 연료 모델 1∼13 입니다. 0 = VEG_LSET_SIGMA·HT·SURF_LOAD·BETA 로 정하는 사용자 연료. 0 보다 크면 확산 표면입니다."
+        mistakes: ["It is an integer — write 1, not 1.0 (the GUI accepts and writes integers 0–13 only)."]
+        rules: [SURF-007]
+      VEG_LSET_SIGMA:
+        type: real
+        unit: "1/m"
+        default: "unset: fuel model value; 5000 1/m for a custom fuel (index 0)"
+        en: "Fuel surface-to-volume ratio."
+        ko: "연료의 표면적 대 부피 비입니다."
+      VEG_LSET_HT:
+        type: real
+        unit: m
+        default: "unset: fuel model value; 0.2 m for a custom fuel (index 0)"
+        en: "Fuel bed height."
+        ko: "연료층 높이입니다."
+      VEG_LSET_SURF_LOAD:
+        type: real
+        unit: "kg/m²"
+        default: "unset: fuel model value; 1 kg/m² for a custom fuel (index 0)"
+        en: "Fuel load."
+        ko: "연료 하중입니다."
+      VEG_LSET_BETA:
+        type: real
+        default: "unset: fuel model value; 0.01 for a custom fuel (index 0)"
+        en: "Packing ratio (share of the fuel-bed volume taken by fuel)."
+        ko: "충전율(연료층 부피 가운데 연료가 차지하는 비율)입니다."
+      VEG_LSET_M1:
+        type: real
+        unit: kg/kg
+        default: 0.03
+        en: "1-hour dead fuel moisture (also VEG_LSET_M10 0.04, VEG_LSET_M100 0.05)."
+        ko: "1시간 고사 연료 수분입니다(VEG_LSET_M10 0.04, VEG_LSET_M100 0.05)."
+      VEG_LSET_MLW:
+        type: real
+        unit: kg/kg
+        default: 0.70
+        en: "Live woody fuel moisture (VEG_LSET_MLH, live herbaceous, also 0.70)."
+        ko: "생목본 연료 수분입니다(생초본 VEG_LSET_MLH 도 0.70)."
+      VEG_LSET_CHAR_FRACTION:
+        type: real
+        default: 0.20
+        en: "Char fraction of the burnt fuel."
+        ko: "탄 연료의 숯 비율입니다."
+      EMBER_YIELD:
+        type: real
+        unit: kg/kg
+        default: "unset (no ember generation)"
+        en: "Ember mass per burnt fuel mass; the surface's PART_ID particles are released as embers (level-set decks only)."
+        ko: "탄 연료 질량당 불씨 질량입니다. 이 표면의 PART_ID 입자를 불씨로 내보냅니다(레벨셋 덱에서만)."
+        rules: [FIRE-020]
+      EMBER_GENERATION_HEIGHT:
+        type: "real or real[2]"
+        unit: m
+        default: unset
+        en: "Height where embers are first placed (one value or min,max)."
+        ko: "불씨가 처음 놓이는 높이입니다(값 하나 또는 최소,최대)."
+      EMBER_IGNITION_POWER_MEAN:
+        type: real
+        unit: kW
+        default: "unset (embers do not ignite this surface)"
+        en: "Mean of the ember heat output for the probabilistic ignition of this ground surface."
+        ko: "이 지면 표면의 확률 착화에 쓰는 불씨 열출력의 평균입니다."
+        mistakes: ["Putting it only on &GEOM terrain — embers do not ignite GEOM faces (FIRE-020)."]
+        rules: [FIRE-020]
+      EMBER_IGNITION_POWER_SIGMA:
+        type: real
+        unit: kW
+        default: 0.001
+        en: "Standard deviation of the ember heat output for ignition."
+        ko: "착화 판정에 쓰는 불씨 열출력의 표준편차입니다."
+      EMBER_TRACKING_RATIO:
+        type: real
+        default: 100.0
+        en: "Real embers represented by one tracked particle."
+        ko: "추적 입자 하나가 대표하는 실제 불씨 수입니다."
+      MASS_PER_VOLUME:
+        type: real
+        unit: "kg/m³"
+        default: 0.0
+        en: "Boundary fuel model: > 0 makes the surface a porous fuel layer the gas flows through (grass, litter)."
+        ko: "경계 연료 모델입니다. 0 보다 크면 기체가 스며드는 다공질 연료층(풀·낙엽층)이 됩니다."
+      SURFACE_VOLUME_RATIO:
+        type: real
+        unit: "1/m"
+        en: "Surface-to-volume ratio of the fuel elements of the layer."
+        ko: "연료층 요소의 표면적 대 부피 비입니다."
+      DRAG_COEFFICIENT:
+        type: real
+        default: 2.8
+        en: "Drag coefficient of the boundary fuel layer."
+        ko: "경계 연료층의 항력 계수입니다."
+      SHAPE_FACTOR:
+        type: real
+        default: 0.25
+        en: "Shape factor of the fuel elements (drag and radiation absorption)."
+        ko: "연료 요소의 형상 계수입니다(항력·복사 흡수)."
 
   MATL:
     title: {en: Solid material, ko: 재료}
@@ -329,6 +584,34 @@ groups:
         default: 0.9
         en: "Emissivity."
         ko: "방사율입니다."
+
+  PART:
+    title: {en: Particle class (embers), ko: 입자 클래스(불씨)}
+    tools: [preview_fds, fds_apply_text]
+    keys:
+      EMBER_PARTICLE:
+        type: logical
+        default: false
+        en: "The class can become an ember (no dedicated BULC tool — edit the &PART line with fds_apply_text, or use the surface editor's ember section)."
+        ko: "이 클래스가 불씨가 될 수 있습니다(전용 도구 없음 — fds_apply_text 로 &PART 줄을 고치거나 표면 편집기의 불씨 칸을 씀)."
+        rules: [FIRE-020]
+      TRACK_EMBERS:
+        type: logical
+        default: true
+        en: "Track a particle after it became an ember (false = remove it)."
+        ko: "불씨가 된 입자를 계속 추적합니다(거짓이면 없앰)."
+      EMBER_DENSITY_THRESHOLD:
+        type: real
+        unit: "kg/m³"
+        default: 0.0
+        en: "A particle becomes an ember below this apparent density."
+        ko: "겉보기 밀도가 이 값보다 작으면 불씨가 됩니다."
+      EMBER_VELOCITY_THRESHOLD:
+        type: real
+        unit: m/s
+        default: 1000.0
+        en: "...and when its velocity relative to the gas exceeds this value."
+        ko: "기체와의 상대 속도가 이 값보다 클 때 불씨가 됩니다."
 
   REAC:
     title: {en: Combustion reaction, ko: 연소 반응}
@@ -566,8 +849,19 @@ groups:
       CELL_CENTERED:
         type: logical
         default: false
-        en: "Write cell-centred instead of node-interpolated values."
-        ko: "셀 중심 값을 그대로 씁니다."
+        en: "Write cell-centred instead of node-interpolated values. Not allowed with AGL_SLICE (ERROR 961)."
+        ko: "셀 중심 값을 그대로 씁니다. AGL_SLICE 와 함께 쓸 수 없습니다(ERROR 961)."
+        rules: [OUT-009]
+      AGL_SLICE:
+        type: real
+        unit: m
+        default: "unset (no terrain-following slice)"
+        en: >-
+          Height above the ground (≥ 0) of a terrain-following slice; no PBX/PBY/PBZ/XB needed. Writes a <CHID>_1.ter ground
+          file. add_slcf has no argument for it: use preview_fds → fds_apply_text, or the app's Output dialog (plane 'AGL').
+        ko: "지면에서 잰 높이(0 이상)의 지형 위 슬라이스입니다. PBX·PBY·PBZ·XB 가 필요 없고 <CHID>_1.ter 지면 파일을 함께 씁니다. add_slcf 에는 인자가 없어 preview_fds → fds_apply_text 나 앱 출력 창('지형 위 (AGL)')으로 넣습니다."
+        mistakes: ["Adding CELL_CENTERED=.TRUE. — ERROR(961) (OUT-009)."]
+        rules: [OUT-009]
 
   BNDF:
     title: {en: Boundary (surface) output, ko: 경계면 출력}
@@ -575,14 +869,14 @@ groups:
     keys:
       QUANTITY:
         type: string
-        en: "WALL TEMPERATURE, NET HEAT FLUX, INCIDENT HEAT FLUX, ..."
-        ko: "벽면 출력 수량입니다."
+        en: "WALL TEMPERATURE, NET HEAT FLUX, INCIDENT HEAT FLUX, ...; level-set decks: FIRE ARRIVAL TIME (s, ≥ 9E5 = not reached), FIRE RESIDENCE TIME (s), LS SPREAD RATE (m/s), BURNING RATE (kg/m²/s)."
+        ko: "벽면 출력 수량입니다. 레벨셋 덱: FIRE ARRIVAL TIME(s, 9E5 이상 = 아직 도착 전), FIRE RESIDENCE TIME(s), LS SPREAD RATE(m/s), BURNING RATE(kg/m²/s)."
         rules: [OUT-005]
       CELL_CENTERED:
         type: logical
         default: false
-        en: "Write face-centred values."
-        ko: "면 중심 값을 씁니다."
+        en: "Write wall-cell (cell-centre) values instead of values interpolated to the patch corners."
+        ko: "패치 꼭짓점으로 보간하지 않은 벽 셀(셀 중심) 값을 씁니다."
 
   DUMP:
     title: {en: Output intervals and Plot3D, ko: 출력 주기}
@@ -660,11 +954,13 @@ errors:
   - {code: 231, en: "PROP: the two SPRAY_ANGLE values cannot be the same.", ko: "분무각 두 값이 같음.", rules: [SPR-012]}
   - {code: 237, en: "PROP: PARTICLE_VELOCITY is required with MASS_FLOW_RATE.", ko: "MASS_FLOW_RATE 에는 PARTICLE_VELOCITY 가 필요함.", rules: [SPR-012]}
   - {code: 238, en: "PROP: too few flow parameters (need two of FLOW_RATE, K_FACTOR, OPERATING_PRESSURE).", ko: "유량 키가 부족함.", rules: [SPR-012]}
+  - {code: 305, en: "SURF indicates a level set simulation, but LEVEL_SET_MODE is not set on MISC.", ko: "레벨셋 확산 표면이 있는데 &MISC LEVEL_SET_MODE 가 없음.", rules: [SURF-007]}
   - {code: 314, en: "SURF with HRRPUA or MLRPUA needs a REAC line.", ko: "HRRPUA 화원에 &REAC 이 없음.", rules: [FIRE-003]}
   - {code: 931, en: "Smoke detector DEVC (CHAMBER OBSCURATION) needs a PROP_ID.", ko: "연기감지기에 PROP_ID 가 없음.", rules: [DEVC-009]}
   - {code: 933, en: "Link-temperature DEVC needs a PROP_ID.", ko: "감열체 장치에 PROP_ID 가 없음.", rules: [DEVC-009]}
   - {code: 934, en: "The PROP of a link-temperature DEVC needs ACTIVATION_TEMPERATURE.", ko: "PROP 에 작동 온도가 없음.", rules: [DEVC-009]}
   - {code: 937, en: "DEVC is partially outside of the domain.", ko: "장치가 영역 밖에 걸침.", rules: [GEO-006, DEVC-001]}
   - {code: 938, en: "DEVC CTRL_ID does not exist.", ko: "장치가 가리키는 CTRL 이 없음.", rules: [DEVC-004]}
+  - {code: 961, en: "CELL_CENTERED not allowed with AGL_SLICE.", ko: "지형 위 슬라이스(AGL_SLICE)에 CELL_CENTERED 를 줌.", rules: [OUT-009]}
   - {code: 1020, en: "Output QUANTITY requires a PART_ID.", ko: "입자 수량에 PART_ID 가 필요함.", rules: [DEVC-005]}
   - {code: 1021, en: "Output QUANTITY's PART_ID not found.", ko: "PART_ID 를 찾지 못함.", rules: [DEVC-005]}

@@ -66,6 +66,12 @@
 | 결과가 자동으로 안 열림 | CHID ≠ 파일 이름 | 결과 폴더의 .smv 이름 | TRB-005, GEN-009 |
 | CPU FDS 가 ERROR(101) 로 멈춤 | GPU 전용·6.10.1 비표준 키 | `preview_fds` | SIM-010, VENT-005, FIRE-009 |
 | CPU FDS 가 ERROR(1042) 로 멈춤 | 비표준 수량 이름 | `list_devices`, `list_bndf` | DEVC-003 |
+| 산불 덱이 ERROR(305) 로 멈춤 | 레벨셋 확산 표면이 있는데 LEVEL_SET_MODE 없음 | `get_expert_settings {"group": "MISC"}` | SURF-007 |
+| sim_preflight 의 deck.deckErrors 에 WF-LS-MIXED | FDS 6.10.1 전용·6.11.1 전용 레벨셋 키가 섞임 | `list_surfaces`, `preview_fds {"namelist": "SURF"}` | SURF-008 |
+| 산불 덱이 시작하자마자 멈춤 | 컷셀 전용 엔진으로 실행, 메시 해상도 비 2 초과(블록 격자) | `sim_log_tail`, `list_meshes` | SIM-015 |
+| ERROR(961) CELL_CENTERED … AGL_SLICE | 지형 위 슬라이스에 셀 중심 출력 | `preview_fds {"namelist": "SLCF"}` | OUT-009 |
+| 불씨가 떨어져도 불이 안 붙음 | 착화 지면 연료가 &GEOM 지형뿐, 레벨셋 덱이 아님 | `list_surfaces`, `list_geoms` | FIRE-020 |
+| 지형 덱의 OPEN 경계 근처 값이 CPU 와 다름 | 지형이 OPEN 옆면에 걸침 | `list_geoms`, `list_vents` | GEO-025 |
 
 ## 5. 모듈별
 

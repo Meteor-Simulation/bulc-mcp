@@ -12,10 +12,10 @@
 #   convention        : BULC 의 작업 규약
 #   guidance          : 일반 공학 지침(FDS 사용자 안내서 등) — 사례에 맞게 판단
 #   regulatory_verify : 법규·기준 힌트 — 적용 시점의 원문과 발주처 요구로 반드시 확인
-#   engine_snapshot   : 엔진 지원 범위(2026-10 기준). 엔진 업데이트로 바뀔 수 있으므로 실행 로그 경고를 함께 확인
+#   engine_snapshot   : 엔진 지원 범위(2026-10∼12 기준, 본문에 시점을 적은 규칙은 그 시점). 엔진 업데이트로 바뀔 수 있으므로 실행 로그 경고를 함께 확인
 
 schema_version: 1
-updated: "2026-11-07"
+updated: "2026-12-17"
 fds_version: "6.10.1"
 
 rules:
@@ -502,6 +502,17 @@ rules:
     check: {tools: [shape_list, list_meshes], how: "숨기지 않은 배치마다 같은 id 의 파생 장애물(shape 표지) XB 가 메시와 겹치는데 꼭짓점 8개 중 하나라도 어느 메시에도 들지 않으면 위반(겹치지 않으면 GEO-006 이 알린다)."}
     fix: {tools: [shape_move_instance, set_mesh, auto_multimesh], how: "shape_move_instance 로 옮기거나 set_mesh·auto_multimesh 로 메시를 넓힙니다."}
 
+  - id: GEO-025
+    domain: geometry
+    severity: info
+    confidence: engine_snapshot
+    applies_to: [Geom, OpenBoundary]
+    title: "기체상 지형이 OPEN 옆면에 걸치면 경계 근처 결과를 CPU FDS 결과와 비교 검토합니다"
+    title_en: "Terrain touching an OPEN side face: compare near-boundary results with CPU FDS"
+    condition: "&GEOM 지형(ZVALS·IS_TERRAIN 삼각망·BINARY_FILE)이 OPEN 인 옆면(XMIN·XMAX·YMIN·YMAX)에 걸칩니다. GPU 엔진과 컷셀 엔진은 FDS 처럼 작은 컷셀·공동 셀을 막고 OPEN 경계의 링크 셀을 보정해 끝까지 계산하지만, OPEN 경계 근처 값은 CPU FDS 와 차이가 날 수 있습니다(2026-12). 앱 실행 창의 실행 전 점검은 참고 정보 WF-TER-OPEN 으로 알리며 실행을 막지 않습니다. LEVEL_SET_MODE=1(기체상을 풀지 않음)과 CPU FDS 실행은 해당하지 않습니다."
+    check: {tools: [list_geoms, list_vents, preview_fds], how: "지형 GEOM 의 범위(XB)가 메시 옆면에 닿고 그 면이 OPEN 인지 봅니다. sim_preflight 의 MCP 결과에는 이 참고 정보가 실리지 않으므로 직접 확인합니다."}
+    fix: {tools: [set_open_boundary, set_run_options], how: "OPEN 경계 근처 값이 중요한 해석이면 그 옆면을 벽으로 두거나(set_open_boundary open=false) CPU FDS 6.10.1(solver_type=cpu_openmp) 결과와 비교 검토합니다. 그런 덱이 계산 중 멈출 때도 같습니다."}
+
   # ═════════════════════════ MESH ═════════════════════════
   - id: MESH-001
     domain: mesh
@@ -880,6 +891,17 @@ rules:
     check: {tools: [], how: "화재 프리셋 장애물의 화재면마다 격자 칸 중심에서 바깥으로 셀 크기 1/4 만큼 나간 점이 모두 다른 고체(3D 전용·감지기 프리셋 제외) 안이거나 메시 밖이면 위반입니다. HOLE 안의 점은 기체로 봅니다."}
     fix: {tools: [set_fds_properties], how: "set_fds_properties(fds_override={fire_faces:[…]}) 또는 extra_fire_surfaces[k].fire_faces 에서 그 면을 끄고 기체와 닿는 면을 켭니다."}
 
+  - id: FIRE-020
+    domain: fire
+    severity: info
+    confidence: verified
+    applies_to: [Surface, Geom]
+    title: "불씨는 위를 향한 직교 지면에서만 착화합니다 — &GEOM 지형 면에서는 착화하지 않습니다"
+    title_en: "Embers ignite only on upward Cartesian ground — not on &GEOM terrain faces"
+    condition: "불씨(&PART EMBER_PARTICLE=.TRUE.) 착화를 기대하는데, 불씨가 떨어질 지면 연료(&SURF EMBER_IGNITION_POWER_MEAN 을 준 표면)가 &GEOM 지형에만 붙어 있습니다. FDS 6.10.1 은 불씨가 GEOM 면(CFACE)이나 지형 아래 계산 영역 바닥에 닿으면 착화 판정을 건너뛰며, GPU 엔진도 같습니다. 착화는 계산 영역 바닥, OBST 윗면, 그 위의 VENT 에서만 판정합니다. 표면에서 불씨를 내는 일(EMBER_YIELD·EMBER_GENERATION_HEIGHT)과 착화는 레벨셋 덱(&MISC LEVEL_SET_MODE>0)에서만 계산합니다."
+    check: {tools: [list_surfaces, list_geoms, preview_fds], how: "EMBER_IGNITION_POWER_MEAN 을 준 표면이 어디에 붙었는지 봅니다(GEOM SURF_ID 뿐인지, OBST 윗면·바닥 VENT 에도 있는지). 앱 실행 창의 실행 전 점검은 참고 정보 WF-EMBER-GEOM 으로 알립니다."}
+    fix: {tools: [add_vent, add_obstacle, assign_surface], how: "불씨 착화를 시험하려면 지면 연료를 OBST 윗면이나 바닥 VENT(예: 계산 영역 바닥의 연료 VENT)로 둡니다. 불씨가 날아가는 거리가 결과에 중요하면 CPU FDS 6.10.1 로도 확인합니다."}
+
   # ═════════════════════════ SURFACES ═════════════════════════
   - id: SURF-001
     domain: surface
@@ -1058,6 +1080,28 @@ rules:
     check: {tools: [], how: "재료 편집기 인라인 검증과 같은 함수: specific_heat > 20 · density ≤ 0 · 램프 없는 conductivity ≤ 0 · 램프 없는 specific_heat ≤ 0 → error, 10 < specific_heat ≤ 20(FDS 경고) · density > 25,000 · conductivity > 500 · emissivity ∉ [0, 1] → warning."}
     fix: {tools: [update_material], how: "비열 20 kJ/(kg·K) 초과는 거의 확실히 J 단위 — 1,000 으로 나눕니다(콘크리트 0.88, 석고 1.09, 강철 0.46)."}
 
+  - id: SURF-007
+    domain: surface
+    severity: error
+    confidence: verified
+    applies_to: [Surface, Simulation]
+    title: "레벨셋 확산 표면이 있으면 &MISC LEVEL_SET_MODE 를 1∼5 로 줍니다"
+    title_en: "A level-set spread surface needs &MISC LEVEL_SET_MODE 1–5"
+    condition: "VEG_LSET_IGNITE_TIME < 1E6, VEG_LSET_FUEL_INDEX > 0, VEG_LSET_ROS_00 > 0, VEG_LSET_ROS_HEAD > 0 가운데 하나를 준 SURF(확산 표면)가 있는데 LEVEL_SET_MODE 가 0(기본값)입니다. FDS 6.10.1 은 ERROR(305)로 멈추고(read.f90:8040-8046), GPU 엔진도 같습니다."
+    check: {tools: [get_expert_settings, list_surfaces, preview_fds], how: "get_expert_settings(group='MISC') 에 LEVEL_SET_MODE 가 있는지, list_surfaces·preview_fds(namelist='SURF') 에 VEG_LSET_* 키가 있는지 봅니다. 앱의 덱 점검(validate_project·sim_preflight)은 이 조합을 따로 알리지 않습니다."}
+    fix: {tools: [set_expert_settings], how: "set_expert_settings(group='MISC', set={LEVEL_SET_MODE: n}) — n 은 1∼5 가운데 사용자와 정합니다(1 = &WIND 바람만 쓰고 기체를 풀지 않음, 4·5 = 불이 연료 기체를 내고 복사 계산). 레벨셋을 쓰지 않을 표면이면 update_surface 의 unset 으로 VEG_LSET_* 키를 지웁니다."}
+
+  - id: SURF-008
+    domain: surface
+    severity: error
+    confidence: engine_snapshot
+    applies_to: [Surface, Simulation]
+    title: "FDS 6.10.1 전용 레벨셋 키와 6.11.1 전용 키를 한 덱에 섞지 않습니다"
+    title_en: "Do not mix FDS 6.10.1-only and 6.11.1-only level-set keys in one deck"
+    condition: "6.10.1 전용 키(&SURF VEG_LSET_ROS_HEAD·ROS_FLANK·ROS_BACK·WIND_EXP·VEG_LSET_TAN2, &MISC LEVEL_SET_ELLIPSE=.FALSE.)와 6.11.1 전용 키(&SURF VEG_LSET_WIND_RAMP·VEG_LSET_WIND_HEIGHT)가 함께 있습니다. CPU FDS 두 판 모두 이 덱을 읽지 못하고, GPU 엔진도 시작 단계에서 멈춥니다(2026-12). 어느 쪽 전용 키도 없으면 GPU 엔진은 FDS 6.10.1 방식으로 계산합니다."
+    check: {tools: [sim_preflight, list_surfaces, preview_fds], how: "sim_preflight 결과의 deck.deckErrors 에 code 'WF-LS-MIXED' 가 있는지 봅니다(앱 실행 창 점검과 같은 판정). 이 항목은 ok 판정과 별도로 실리므로 따로 확인합니다."}
+    fix: {tools: [update_surface, set_expert_settings], how: "한 판의 키만 남깁니다 — update_surface 의 unset 으로 다른 판의 VEG_LSET_* 키를 지우고, 6.11.1 쪽으로 가면 set_expert_settings(group='MISC', unset=['LEVEL_SET_ELLIPSE']). CPU FDS 6.10.1 과 대조할 덱이면 6.10.1 쪽 키만 씁니다."}
+
   # ═════════════════════════ DEVICES / CONTROLS ═════════════════════════
   - id: DEVC-001
     domain: device
@@ -1129,8 +1173,8 @@ rules:
     applies_to: [Device, Species]
     title: "GPU DEVC 의 SPEC_ID 는 O₂, CO₂, CO, 그을음, 수증기, 연료만 구분합니다"
     title_en: "GPU DEVC SPEC_ID covers O2, CO2, CO, soot, water vapour and fuel"
-    condition: "다른 종(HCN, N₂ 등)을 지정했습니다. GPU 엔진은 경고 후 연료 질량분율로 대체합니다."
-    fix: {how: "독성 판정은 CO·CO₂·O₂ 와 FED 로 하고, 다른 종이 필요하면 CPU FDS 를 검토합니다."}
+    condition: "다른 종(HCN, N₂ 등)을 지정했습니다. GPU 엔진은 경고 후 연료 질량분율로 대체합니다(연료 = &REAC FUEL). 광학 수량(VISIBILITY·EXTINCTION COEFFICIENT·OPTICAL DENSITY)은 제외 — 다른 종·혼합 종도 그 종의 ρY·K_m 으로 계산합니다(FDS 6.10.1 dump.f90:7753-7783 과 같은 방식)."
+    fix: {tools: [update_device], how: "독성 판정은 CO·CO₂·O₂ 와 FED 로 하고, 다른 종이 필요하면 CPU FDS 를 검토합니다."}
 
   - id: DEVC-008
     domain: device
@@ -1172,8 +1216,8 @@ rules:
     applies_to: [Slice]
     title: "GPU 엔진이 지원하는 SLCF 수량만 씁니다"
     title_en: "Use SLCF quantities the GPU engine supports"
-    condition: "지원 밖 수량은 경고 한 줄 뒤 TEMPERATURE 라벨·값으로 기록됩니다(엉뚱한 결과가 정상처럼 보입니다). 지원(2026-10): TEMPERATURE, VISIBILITY, VELOCITY, U/V/W-VELOCITY, PRESSURE, MASS FLUX X/Y/Z, DENSITY(+SOOT), HRRPUV, VOLUME FRACTION, MASS FRACTION."
-    fix: {tools: [add_slcf, update_slcf]}
+    condition: "지원 밖 수량은 경고 한 줄 뒤 TEMPERATURE 라벨·값으로 기록됩니다(엉뚱한 결과가 정상처럼 보입니다). 지원(2026-12): TEMPERATURE, VISIBILITY·EXTINCTION COEFFICIENT·OPTICAL DENSITY(SPEC_ID 기본 SOOT, 다른 종·혼합 종도 그 종의 ρY·K_m), VELOCITY, U/V/W-VELOCITY, PRESSURE, H, MASS FLUX X/Y/Z, DENSITY(+SOOT), HRRPUV(·HRRPUV REAC), VOLUME FRACTION, MASS FRACTION, PRESSURE ZONE, DIVERGENCE, LEVEL SET VALUE, VISCOSITY·MOLECULAR VISCOSITY·KINEMATIC VISCOSITY, SPECIFIC HEAT, INTEGRATED INTENSITY, 입자 수량 MPUV·DROPLET VOLUME FRACTION·PARTICLE FLUX X/Y/Z."
+    fix: {tools: [update_slcf, add_slcf, remove_slcf], how: "지원 수량으로 바꾸거나, 그 수량이 꼭 필요하면 CPU FDS 실행을 검토합니다."}
 
   - id: OUT-003
     domain: output
@@ -1200,10 +1244,11 @@ rules:
     severity: info
     confidence: engine_snapshot
     applies_to: [BoundaryOutput]
-    title: "GPU 엔진의 BNDF 수량은 7종입니다"
-    title_en: "The GPU engine writes seven BNDF quantities"
-    condition: "WALL TEMPERATURE, NET HEAT FLUX, RADIATIVE HEAT FLUX, CONVECTIVE HEAT FLUX, INCIDENT HEAT FLUX, BACK WALL TEMPERATURE, (GPU 전용 이름) WALL HEAT FLUX 밖의 수량은 생략되고, 전부 미지원이면 WALL HEAT FLUX 하나로 대체됩니다. BNDF 의 SPEC_ID·PART_ID 도 GPU 는 읽지 않습니다."
-    fix: {tools: [add_bndf], how: "CPU 와 같이 쓸 덱이면 WALL HEAT FLUX 대신 NET HEAT FLUX."}
+    title: "GPU 엔진이 기록하는 BNDF 수량만 씁니다"
+    title_en: "Use BNDF quantities the GPU engine records"
+    condition: "지원 밖 수량은 경고 한 줄 뒤 건너뛰고, 전부 미지원이면 WALL HEAT FLUX 하나로 대체됩니다. 지원(2026-12): WALL TEMPERATURE, WALL HEAT FLUX(GPU 전용 이름 — NET HEAT FLUX·TOTAL HEAT FLUX 는 그 별칭이며 'WALL HEAT FLUX' 라벨 파일로 기록), CONVECTIVE HEAT FLUX, RADIATIVE HEAT FLUX, INCIDENT HEAT FLUX, BACK WALL TEMPERATURE, WALL THICKNESS, HEAT TRANSFER COEFFICIENT, 벽 모델·게이지 7종 VISCOUS WALL UNITS·FRICTION VELOCITY·THERMAL WALL UNITS·CONVECTIVE HEAT TRANSFER REGIME·GAUGE HEAT FLUX·RADIOMETER·ADIABATIC SURFACE TEMPERATURE, 입자 수량 CPUA(kW/m2)·MPUA(kg/m2) — PART_ID 가 액체 액적 클래스일 때 클래스별로 기록(라벨 '<PART_ID> CPUA'·'<PART_ID> MPUA'), AMPUA(kg/m2) — PART_ID 클래스별 누적 질량(라벨 '<PART_ID> AMPUA', 입자가 벽에 처음 닿을 때 한 번 쌓음), BURNING RATE(kg/m2/s) — 레벨셋 덱은 레벨셋 연소율, 그 밖의 덱은 MATL 층 열분해 벽의 연료 질량 유속(HRRPUA·MLRPUA 버너 면은 0), 레벨셋 덱(&MISC LEVEL_SET_MODE>0)에서만 FIRE ARRIVAL TIME(s, 9E5 이상 = 아직 도착 전)·FIRE RESIDENCE TIME(s)·LS SPREAD RATE(m/s). CELL_CENTERED=.TRUE. 도 지원합니다(.smv 의 BNDC, 셀 중심 값). 컷셀 전용 엔진(gpu_cutcell)은 WALL TEMPERATURE·ADIABATIC SURFACE TEMPERATURE·GAUGE HEAT FLUX·CONVECTIVE·RADIATIVE·INCIDENT·TOTAL·WALL HEAT FLUX 8종만 기록하고(그 밖은 경고 후 WALL HEAT FLUX 로 대체), CELL_CENTERED 를 읽지 않습니다. SPEC_ID 수량(MASS FLUX·SURFACE DEPOSITION·MPUA_Z·CPUA_Z·AMPUA_Z)의 BNDF 는 CPU FDS 전용입니다."
+    check: {tools: [list_bndf]}
+    fix: {tools: [add_bndf], how: "지원 수량으로 바꾸거나, 그 수량이 꼭 필요하면 CPU FDS 실행을 검토합니다. CPU 와 같이 쓸 덱이면 WALL HEAT FLUX 대신 NET HEAT FLUX."}
 
   - id: OUT-006
     domain: output
@@ -1234,6 +1279,17 @@ rules:
     title_en: "Without any SLCF there is nothing to view"
     condition: "validate_project 가 'SLCF 출력이 없습니다' 경고를 냈습니다."
     fix: {tools: [add_slcf]}
+
+  - id: OUT-009
+    domain: output
+    severity: error
+    confidence: verified
+    applies_to: [Slice]
+    title: "지형 위 슬라이스(AGL_SLICE)에는 CELL_CENTERED=.TRUE. 를 주지 않습니다"
+    title_en: "Do not combine AGL_SLICE with CELL_CENTERED=.TRUE."
+    condition: "&SLCF 에 AGL_SLICE(지표 위 높이, m, 0 이상)와 CELL_CENTERED=.TRUE. 를 함께 썼습니다. FDS 6.10.1 은 ERROR(961) 'CELL_CENTERED not allowed with AGL_SLICE.' 로 멈추고(read.f90:15472-15475), GPU 엔진도 같습니다."
+    check: {tools: [preview_fds, list_slcf], how: "preview_fds(namelist='SLCF') 에서 AGL_SLICE 가 있는 줄에 CELL_CENTERED 가 붙었는지 봅니다. add_slcf 에는 AGL 인자가 없으므로 이 키는 덱 원문이나 앱 출력 창('지형 위 (AGL)' 평면)에서 옵니다."}
+    fix: {tools: [update_slcf, fds_apply_text], how: "그 슬라이스의 CELL_CENTERED 를 끕니다(update_slcf cell_centered=false, 또는 preview_fds → 줄에서 CELL_CENTERED 를 지움 → fds_apply_text dryRun → 적용). 셀 중심 값이 필요하면 지형 위 슬라이스 대신 PBX·PBY·PBZ 평면 슬라이스를 씁니다."}
 
   # ═════════════════════════ SIMULATION / ENGINE ═════════════════════════
   - id: SIM-001
@@ -1271,21 +1327,23 @@ rules:
     domain: simulation
     severity: info
     confidence: engine_snapshot
-    applies_to: [Simulation]
+    applies_to: [Simulation, RawNamelist]
     title: "GPU 엔진에서 바꿀 수 없는 물리 설정"
     title_en: "Settings fixed in the GPU engine"
-    condition: "다음을 덱으로 바꾸려 했습니다: &MISC RADIATION=.FALSE.(무시되어 복사 계산), P_INF(101,325 Pa 고정), GVEC(중력 고정), VISIBILITY_FACTOR(C=3 고정), MAXIMUM_VISIBILITY(30 m 고정), STRATIFICATION(끌 수 없음)."
-    fix: {how: "결과가 이 설정에 달려 있으면 CPU FDS 실행을 검토합니다."}
+    condition: "다음을 덱으로 바꾸려 했습니다: SPATIAL_GRAVITY_VARIATION(GPU 엔진은 경고 후 무시), 컷셀 엔진(gpu_cutcell) 실행의 P_INF(컷셀 엔진은 101,325 Pa 로 계산). GPU 엔진은 P_INF 를 밀폐·열린 도메인과 HVAC·누설·압력 존(&ZONE)으로 외기와 이어진 덱 모두 반영합니다. VISIBILITY_FACTOR·MAXIMUM_VISIBILITY 는 GPU 엔진과 컷셀 엔진이 모두 읽어 시야 출력에 쓰고(2026-12), GVEC·RAMP_GX/GY/GZ·STRATIFICATION·RADIATION=.FALSE. 도 엔진이 읽습니다."
+    check: {tools: [get_simulation_settings, preview_fds], how: "&MISC 원문(set_ambient extra)의 SPATIAL_GRAVITY_VARIATION 을 확인하고(CPU FDS 실행 제외), 컷셀 엔진(gpu_cutcell) 실행이면 P_INF(101325 Pa 아님)도 확인합니다. VISIBILITY_FACTOR·MAXIMUM_VISIBILITY 는 어느 GPU 엔진에서도 문제가 아닙니다."}
+    fix: {tools: [set_run_options], how: "결과가 이 설정에 달려 있으면 CPU FDS(solver_type=cpu_openmp) 실행을 검토합니다. 컷셀 엔진에서 P_INF 만 걸렸으면 GPU 엔진(solver_type=gpu)도 반영합니다."}
 
   - id: SIM-005
     domain: simulation
     severity: info
     confidence: engine_snapshot
-    applies_to: [Simulation]
+    applies_to: [Simulation, RawNamelist]
     title: "GPU 엔진이 처리하지 않는 namelist 그룹"
     title_en: "Namelist groups the GPU engine does not handle"
-    condition: "TRNX/TRNY/TRNZ, MOVE, CSVF, WIND, ISOF, SM3D, RADF, BACK 이 결과에 필요합니다(경고 후 무시)."
-    fix: {how: "필요하면 CPU FDS(solver_type=cpu_openmp)."}
+    condition: "&BACK 이 결과에 필요합니다(경고 후 무시). &WIND·&MOVE·&CSVF·&ISOF·&SM3D·&RADF·&TRNX/Y/Z 는 엔진이 처리합니다(늘린 격자의 거부 조합은 MESH-009)."
+    check: {tools: [list_raw_namelists], how: "원문 namelist 중 &BACK 이 있는지 봅니다(CPU FDS 실행 제외)."}
+    fix: {tools: [set_run_options], how: "필요하면 CPU FDS(solver_type=cpu_openmp)."}
 
   - id: SIM-006
     domain: simulation
@@ -1381,6 +1439,17 @@ rules:
     condition: "&ZONE XB(구버전 문법)는 FDS 6.10.1 에서 ERROR(101), 같은 쌍의 LEAK_AREA 를 두 존이 모두 쓰면 ERROR(871), LEAK_PATH 와 LEAK_PATH_ID 를 함께 쓰면 ERROR(315), LEAK_PATH_ID 의 존이 없거나 같은 존이거나 번호가 범위 밖이면 ERROR(346~349) 입니다. 또 LEAK_PATH_ID 만 쓴 경로는 오류 없이 누설이 0 으로 계산됩니다(READ_HVAC 가 ID 해석보다 먼저 실행 — CPU 실측)."
     check: {tools: [validate_project, preview_fds], how: "생성 덱 점검이 ERROR 101·871·315·346~349 와 LEAK_PATH_ID 경고를 내고 validate_project 가 이 규칙으로 보고한다. 실행 전 점검도 같은 함수."}
     fix: {tools: [set_zone_leakage, add_pressure_zone, fds_apply_text], how: "압력 존은 add_pressure_zone·set_zone_leakage 로만 넣습니다(add_raw_namelist 는 &ZONE 을 거절). GUI 는 존 id 로 들고 있다가 저장할 때 숫자 LEAK_PATH=i,j 와 LEAK_AREA(n) 을 다시 계산합니다. 가져온 덱의 LEAK_PATH_ID 덱을 저장하면 누설이 생겨 원본 FDS 결과와 달라질 수 있습니다."}
+
+  - id: SIM-015
+    domain: simulation
+    severity: error
+    confidence: engine_snapshot
+    applies_to: [Simulation, Mesh]
+    title: "레벨셋(산불) 덱은 GPU 엔진(solver gpu)으로, 메시 해상도 비 2 이하로 실행합니다"
+    title_en: "Run level-set (wildfire) decks on the GPU engine (solver gpu) with a mesh resolution ratio of 2 or less"
+    condition: "&MISC LEVEL_SET_MODE>0 인 덱을 (1) 컷셀 전용 엔진(gpu_cutcell)으로 실행하려 했거나 — 이 엔진은 레벨셋 덱을 계산하지 않고 시작 단계에서 멈춥니다 —, (2) 해상도 비가 2 를 넘는 다중 메시로 만들어 GPU 엔진이 메시별 블록 격자로 풀게 했습니다 — 레벨셋은 블록 격자에서 계산하지 않으므로 시작 단계에서 멈춥니다(2026-12). 다른 사유로 하나의 전역 격자로 물러나는 덱은 레벨셋과 함께 계산합니다."
+    check: {tools: [get_expert_settings, list_meshes, sim_log_tail], how: "get_expert_settings(group='MISC') 의 LEVEL_SET_MODE, 실행할 엔진, list_meshes 의 메시별 셀 크기 비를 봅니다. 시작 직후 멈추면 sim_log_tail 로 사유 줄을 읽습니다."}
+    fix: {tools: [set_run_options, sim_start, set_meshes], how: "solver 를 gpu 로 둡니다(set_run_options solver_type='gpu', sim_start solver='gpu'). 다중 메시는 메시 사이 셀 크기 비를 2 이하로 맞춥니다(set_meshes). 그렇게 할 수 없으면 CPU FDS 6.10.1(cpu_openmp)을 검토합니다."}
 
   # ═════════════════════════ EVACUATION ═════════════════════════
   - id: EVAC-001

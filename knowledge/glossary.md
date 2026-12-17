@@ -171,7 +171,36 @@
 | 배관 아이소 도면 | piping isometric (ISO) | | spr_analyze_drawing |
 | 건축 평면도 | architectural floor plan | (&OBST 벽, &HOLE 문·창) | arch_analyze_drawing, arch_import_building, arch_import_floorplan_report |
 
-## 9. 기준·법규(확인 필요)
+## 9. 산불·식생·지형
+
+| 한국어 | English | FDS 키워드 | BULC 도구 |
+|---|---|---|---|
+| 산불 모드, 레벨셋 확산 | wildfire mode, level-set spread | &MISC LEVEL_SET_MODE (1∼5) | set_expert_settings (group MISC), 플레이북 07, SURF-007 |
+| 화염 전선, 불 앞선 | fire front | (레벨셋 0 등고선) LEVEL SET VALUE | add_slcf, add_device |
+| 확산 표면(점화·확산을 주는 표면) | spread surface | &SURF VEG_LSET_IGNITE_TIME, VEG_LSET_FUEL_INDEX, VEG_LSET_ROS_00, VEG_LSET_ROS_HEAD | add_surface / update_surface (advanced) |
+| 점화 시각 | ignition time | &SURF VEG_LSET_IGNITE_TIME (s, 기본 1E9 = 점화 없음) | add_surface (advanced), add_vent |
+| 무풍·평지 확산 속도 | no-wind, no-slope rate of spread | &SURF VEG_LSET_ROS_00 (m/s) | add_surface (advanced) |
+| Rothermel 연료 모델(Anderson 13종) | Rothermel fuel model (Anderson 13) | &SURF VEG_LSET_FUEL_INDEX (0∼13, 0 = 사용자 연료) | add_surface (advanced) |
+| 고사 연료 수분(1·10·100시간) | dead fuel moisture | &SURF VEG_LSET_M1, M10, M100 (kg/kg) | add_surface (advanced) |
+| 연료층 높이·충전율·하중 | fuel bed height, packing ratio, fuel load | &SURF VEG_LSET_HT, VEG_LSET_BETA, VEG_LSET_SURF_LOAD | add_surface (advanced) |
+| Rothermel 타원 확산 | Rothermel elliptical spread | &MISC LEVEL_SET_ELLIPSE=.TRUE. (기본) | set_expert_settings |
+| McArthur 초지 확산식 | McArthur grassland spread | &MISC LEVEL_SET_ELLIPSE=.FALSE., &SURF VEG_LSET_ROS_HEAD·FLANK·BACK (6.10.1 전용) | set_expert_settings, update_surface, SURF-008 |
+| 바람(풍속·풍향) | wind (speed, direction) | &WIND SPEED, DIRECTION (불어오는 방위, 270 = 서풍) | set_expert_settings (group WIND) |
+| 기체상 지형 | gas-phase terrain | &GEOM ZVALS (IJK, XB), IS_TERRAIN, BINARY_FILE | project_open, fds_apply_text, list_geoms, remove_geom, GEO-025 |
+| 지형 위 슬라이스 | above-ground-level slice (AGL) | &SLCF AGL_SLICE (m) | preview_fds → fds_apply_text (add_slcf 에는 없음), OUT-009 |
+| 불 도착 시각 | fire arrival time | &BNDF / &DEVC QUANTITY='FIRE ARRIVAL TIME' (s, 9E5 이상 = 도착 전) | add_bndf, add_device |
+| 연소 지속 시간 | fire residence time | QUANTITY='FIRE RESIDENCE TIME' (s) | add_bndf, add_device |
+| 레벨셋 확산 속도 | level-set spread rate | QUANTITY='LS SPREAD RATE' (m/s) | add_bndf, add_device |
+| 연소율(연료 질량유속) | burning rate | QUANTITY='BURNING RATE' (kg/m²/s) | add_bndf, add_device |
+| 지면 높이 파일 | terrain file | <CHID>_1.ter | results_open |
+| 불씨 | ember (firebrand) | &PART EMBER_PARTICLE, &SURF EMBER_YIELD, EMBER_GENERATION_HEIGHT | update_surface (advanced), fds_apply_text (&PART), FIRE-020 |
+| 불씨 착화 출력 | ember ignition power | &SURF EMBER_IGNITION_POWER_MEAN·SIGMA (kW) | update_surface (advanced) |
+| 경계 연료 모델(다공질 연료층) | boundary fuel model (BFM) | &SURF MASS_PER_VOLUME (kg/m³), SURFACE_VOLUME_RATIO, DRAG_COEFFICIENT, SHAPE_FACTOR | add_surface (advanced) |
+| 입자 식생(수관) | particle vegetation (canopy) | &MATL PART_ID·NU_PART, &INIT BULK_DENSITY_FILE, &PART | fds_apply_text, add_device (part_id) |
+| 3D 장 출력 | NanoVDB 3D field output | (엔진 실행 옵션) | set_run_options (nvdb) |
+| 실행 기록 | run record | <CHID>_run.json | results_open |
+
+## 10. 기준·법규(확인 필요)
 
 | 한국어 | English | 비고 |
 |---|---|---|
@@ -184,7 +213,7 @@
 | 해상인명안전협약 | SOLAS, FSS Code | SPR-053 |
 | 선급 규칙 | classification society rules | SPR-053, SPR-054 |
 
-## 10. 단위 바꾸기
+## 11. 단위 바꾸기
 
 | 바꾸기 | 식 |
 |---|---|
